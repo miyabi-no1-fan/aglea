@@ -21,7 +21,7 @@ namespace aglea {
 
 Game::Game()
     : window(DEFAULT_WIDTH, DEFAULT_HEIGHT, GAME_NAME, 1.0 / static_cast<double>(DEFAULT_FPS)),
-      renderer(window) {}
+      renderer(window, GAME_ASPECT_RATIO) {}
 
 void Game::play() {
     while (!window.should_close()) {

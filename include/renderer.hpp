@@ -43,7 +43,9 @@ class Renderer {
     // if textures change, call `invalidate_command_buffers`
     std::vector<aglea::Texture*> textures;
 
-    Renderer(Window& window);
+    float aspect_ratio = 1.0f;
+
+    Renderer(Window& window, float aspect_ratio);
     ~Renderer();
 
     Renderer(const Renderer&) = delete;

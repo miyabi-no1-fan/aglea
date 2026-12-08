@@ -30,7 +30,8 @@
 
 namespace aglea {
 
-Renderer::Renderer(Window& window) : window(window), ctx(window) {
+Renderer::Renderer(Window& window, float aspect_ratio)
+    : window(window), ctx(window), aspect_ratio(aspect_ratio) {
     create_swap_chain();
     create_descriptor_pool();
     create_command_buffers();
@@ -135,8 +136,6 @@ void Renderer::record_command_buffer(std::uint32_t i) {
 }
 
 void Renderer::letterbox(const vk::UniqueCommandBuffer& cmd) const {
-    constexpr float aspect_ratio = 1.0f;
-
     const auto w = static_cast<float>(swap_chain->width());
     const auto h = static_cast<float>(swap_chain->height());
 
