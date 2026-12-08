@@ -620,6 +620,10 @@ using uvec2 = vec<unsigned, 2>;
 using uvec3 = vec<unsigned, 3>;
 using uvec4 = vec<unsigned, 4>;
 
+using ivec2 = vec<int, 2>;
+using ivec3 = vec<int, 3>;
+using ivec4 = vec<int, 4>;
+
 using mat2x2 = mat<float, 2, 2>;
 using mat3x3 = mat<float, 3, 3>;
 using mat4x4 = mat<float, 4, 4>;
