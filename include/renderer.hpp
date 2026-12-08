@@ -21,13 +21,11 @@
 #include <utility>
 #include <vector>
 #include <vulkan/vulkan.hpp>
-#define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
 
 #include "context.hpp"
 #include "descriptors.hpp"
+#include "render_system.hpp"
 #include "swap_chain.hpp"
-#include "textures.hpp"
 #include "window.hpp"
 
 namespace aglea {
@@ -40,8 +38,8 @@ class Renderer {
     std::vector<std::pair<bool, vk::UniqueCommandBuffer>> command_buffers{};
     std::unique_ptr<DescriptorPool> descriptor_pool;
 
-    // if textures change, call `invalidate_command_buffers`
-    std::vector<aglea::Texture*> textures;
+    // if render_systems change, call `invalidate_command_buffers`
+    std::vector<RenderSystem*> render_systems;
 
     float aspect_ratio = 1.0f;
 

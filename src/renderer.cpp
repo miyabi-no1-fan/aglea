@@ -53,8 +53,8 @@ void Renderer::create_swap_chain() {
                            old_swap_chain->image_count() != swap_chain->image_count())) {
         create_descriptor_pool();
         create_command_buffers();
-        for (auto* texture : textures) {
-            texture->init();
+        for (auto* render_system : render_systems) {
+            render_system->init();
         }
     }
     old_swap_chain = nullptr;
@@ -109,8 +109,8 @@ void Renderer::record_command_buffer(std::uint32_t i) {
         auto& cmd = command_buffers[i].second;
         cmd->begin(vk::CommandBufferBeginInfo());
 
-        for (auto* texture : textures) {
-            texture->pre(cmd, i);
+        for (auto* render_system : render_systems) {
+            render_system->pre(cmd, i);
         }
 
         vk::ClearValue clear_values[2];
@@ -125,8 +125,8 @@ void Renderer::record_command_buffer(std::uint32_t i) {
 
         letterbox(cmd);
 
-        for (auto* texture : textures) {
-            texture->draw(cmd, i);
+        for (auto* render_system : render_systems) {
+            render_system->draw(cmd, i);
         }
 
         cmd->endRenderPass();

@@ -21,10 +21,10 @@
 
 namespace aglea {
 
-class Texture {
+class RenderSystem {
    public:
-    Texture() {}
-    virtual ~Texture() = default;
+    RenderSystem() {}
+    virtual ~RenderSystem() = default;
 
     // only call when device is idle
     // must Renderer::invalidate_command_buffers() after init()
@@ -36,10 +36,10 @@ class Texture {
     // after begin renderpass
     virtual void draw(const vk::UniqueCommandBuffer& cmd, std::uint32_t i) = 0;
 
-    Texture(const Texture&) = delete;
-    Texture& operator=(const Texture&) = delete;
-    Texture(Texture&&) = default;
-    Texture& operator=(Texture&&) = default;
+    RenderSystem(const RenderSystem&) = delete;
+    RenderSystem& operator=(const RenderSystem&) = delete;
+    RenderSystem(RenderSystem&&) = default;
+    RenderSystem& operator=(RenderSystem&&) = default;
 };
 
 }  // namespace aglea
