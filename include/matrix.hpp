@@ -127,7 +127,7 @@ class mat {
     }
 
    private:
-    constexpr bool cmpeq(const T& a, const T& b)
+    constexpr bool cmpeq(const T& a, const T& b) const
         requires(sizeof(T) == 1 || sizeof(T) == 2 || sizeof(T) == 4 || sizeof(T) == 8)
     {
         if (!USE_APPROX_EQ) return a == b;
