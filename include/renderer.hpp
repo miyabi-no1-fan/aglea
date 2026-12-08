@@ -60,6 +60,7 @@ class Renderer {
     void create_swap_chain();
     void create_command_buffers();
     void create_descriptor_pool();
+    void letterbox(const vk::UniqueCommandBuffer& cmd) const;
 };
 
 }  // namespace aglea

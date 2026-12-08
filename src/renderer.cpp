@@ -17,6 +17,7 @@
 */
 #include "renderer.hpp"
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -114,17 +115,14 @@ void Renderer::record_command_buffer(std::uint32_t i) {
         vk::ClearValue clear_values[2];
         clear_values[0].color = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 0.0f);
         clear_values[1].depthStencil = vk::ClearDepthStencilValue(1.0f, 0);
+
         cmd->beginRenderPass(
             vk::RenderPassBeginInfo(
                 *swap_chain->get_render_pass(), *swap_chain->get_frame_buffer(i),
                 vk::Rect2D({ 0, 0 }, swap_chain->get_swap_chain_extent()), clear_values),
             vk::SubpassContents::eInline);
-        auto extent = swap_chain->get_swap_chain_extent();
-        vk::Viewport viewport(0.0f, 0.0f, static_cast<float>(extent.width),
-                              static_cast<float>(extent.height), 0.0f, 1.0f);
-        vk::Rect2D scissor = { { 0, 0 }, extent };
-        cmd->setViewport(0, viewport);
-        cmd->setScissor(0, scissor);
+
+        letterbox(cmd);
 
         for (auto* texture : textures) {
             texture->draw(cmd, i);
@@ -134,6 +132,26 @@ void Renderer::record_command_buffer(std::uint32_t i) {
         cmd->end();
         command_buffers[i].first = true;
     }
+}
+
+void Renderer::letterbox(const vk::UniqueCommandBuffer& cmd) const {
+    constexpr float aspect_ratio = 1.0f;
+
+    const auto w = static_cast<float>(swap_chain->width());
+    const auto h = static_cast<float>(swap_chain->height());
+
+    const auto vpW = std::round(std::min(w, h * aspect_ratio));
+    const auto vpH = std::round(std::min(h, w / aspect_ratio));
+    const auto vpX = std::round((w - vpW) * 0.5f);
+    const auto vpY = std::round((h - vpH) * 0.5f);
+
+    const vk::Viewport viewport(vpX, vpY, vpW, vpH, 0.0f, 1.0f);
+    const vk::Rect2D scissor(
+        vk::Offset2D(static_cast<std::int32_t>(vpX), static_cast<std::int32_t>(vpY)),
+        vk::Extent2D(static_cast<std::uint32_t>(vpW), static_cast<std::uint32_t>(vpH)));
+
+    cmd->setViewport(0, viewport);
+    cmd->setScissor(0, scissor);
 }
 
 }  // namespace aglea
