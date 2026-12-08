@@ -539,6 +539,7 @@ class vec {
     constexpr vec& operator-=(const vec& o) { data -= o.data; return *this; }
     constexpr vec& operator*=(const T& scalar) { data *= scalar; return *this; }
     constexpr vec& operator/=(const T& scalar) { data /= scalar; return *this; }
+    constexpr bool operator==(const vec& o) const { return data == o.data; }
     friend constexpr vec operator*(const T& scalar, const vec& self) { return vec(self * scalar); }
     // clang-format on
     constexpr vec operator-() const {
