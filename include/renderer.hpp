@@ -38,7 +38,6 @@ class Renderer {
     std::vector<std::pair<bool, vk::UniqueCommandBuffer>> command_buffers{};
     std::unique_ptr<DescriptorPool> descriptor_pool;
 
-    // if render_systems change, call `invalidate_command_buffers`
     std::vector<RenderSystem*> render_systems;
 
     float aspect_ratio = 1.0f;
@@ -53,10 +52,12 @@ class Renderer {
 
     std::uint32_t acquire_next_frame();
     void record_command_buffer(std::uint32_t i);
-    void invalidate_command_buffers();
     void submit_frame(std::uint32_t i);
 
    private:
+    // disabled feature
+    void invalidate_command_buffers();
+
     void create_swap_chain();
     void create_command_buffers();
     void create_descriptor_pool();

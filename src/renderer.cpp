@@ -105,6 +105,7 @@ void Renderer::submit_frame(std::uint32_t i) {
 }
 
 void Renderer::record_command_buffer(std::uint32_t i) {
+    command_buffers[i].first = false;  // disable pre-record command buffers
     if (!command_buffers[i].first) {
         auto& cmd = command_buffers[i].second;
         cmd->begin(vk::CommandBufferBeginInfo());
