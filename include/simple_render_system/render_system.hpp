@@ -68,12 +68,10 @@ class SimpleRenderSystem : public RenderSystem {
 
     GraphicsPipelineConfigInfo& get_pipeline_config() { return pipeline_config; }
 
-    void set_projection_view(const mat4x4& projection_view) {
-        ubo.projection_view = projection_view;
-    }
-    void set_light_position(const vec3& light_position) { ubo.light_position = light_position; }
-    void set_light_color(const vec4& light_color) { ubo.light_color = light_color; }
-    void set_light_ambient_color(const vec4& light_ambient_color) {
+    void set_projection_view(mat4x4 projection_view) { ubo.projection_view = projection_view; }
+    void set_light_position(vec3 light_position) { ubo.light_position = light_position; }
+    void set_light_color(vec4 light_color) { ubo.light_color = light_color; }
+    void set_light_ambient_color(vec4 light_ambient_color) {
         ubo.light_ambient_color = light_ambient_color;
     }
 
