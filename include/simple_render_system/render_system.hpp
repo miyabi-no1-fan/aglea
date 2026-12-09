@@ -31,7 +31,7 @@
 
 namespace aglea {
 
-class SimpleRenderSystem : RenderSystem {
+class SimpleRenderSystem : public RenderSystem {
     Renderer& renderer;
 
     std::unique_ptr<GraphicsPipeline> pipeline;
