@@ -17,6 +17,7 @@
 */
 #include "game.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <memory>
 #include <numbers>
@@ -93,7 +94,8 @@ void Game::load_objects() {
 void Game::clock_start() { previous_time_point = std::chrono::steady_clock::now(); }
 float Game::clock_step() {
     auto now = std::chrono::steady_clock::now();
-    float dt = std::chrono::duration<float>(now - previous_time_point).count();
+    float dt = std::min(std::chrono::duration<float>(now - previous_time_point).count(),
+                        1.0f / static_cast<float>(DEFAULT_FPS));
     previous_time_point = now;
     return dt;
 }
