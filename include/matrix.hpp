@@ -518,7 +518,14 @@ class vec {
    public:
     constexpr vec() : data() {}
 
-    constexpr vec(const mat<T, M, 1>& mat) : data(mat) {}
+    template <typename Tx, std::size_t Mx>
+    friend class vec;
+
+    template <typename Tx, std::size_t Mx>
+    constexpr vec(const mat<Tx, Mx, 1>& mat) : data(mat) {}
+
+    template <typename Tx, std::size_t Mx>
+    constexpr vec(const vec<Tx, Mx>& o) : data(o.data) {}
 
     constexpr T& operator[](std::size_t i) { return data[i, 0]; }
     constexpr const T& operator[](std::size_t i) const { return data[i, 0]; }
@@ -528,6 +535,22 @@ class vec {
     constexpr vec(const U&... arg) : vec() {
         std::size_t i = 0;
         (((*this)[i++] = static_cast<T>(arg)), ...);
+    }
+
+    template <std::size_t Mx, typename Tx, typename... U>
+        requires(sizeof...(U) + Mx == M)
+    constexpr vec(const vec<Tx, Mx>& o, const U&... arg) : vec() {
+        std::size_t i = 0;
+        for (; i < Mx; i++) (*this)[i] = static_cast<T>(o[i]);
+        (((*this)[i++] = static_cast<T>(arg)), ...);
+    }
+
+    template <std::size_t Mx, typename Tx, typename... U>
+        requires(sizeof...(U) + Mx == M)
+    constexpr vec(const U&... arg, const vec<Tx, Mx>& o) : vec() {
+        std::size_t i = 0;
+        (((*this)[i++] = static_cast<T>(arg)), ...);
+        for (; i < Mx; i++) (*this)[i] = static_cast<T>(o[i]);
     }
 
     // clang-format off
