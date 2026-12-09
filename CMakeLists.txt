@@ -17,6 +17,7 @@ set(EXTRA_COMPILE_FLAGS "" CACHE STRING "C++ extra compile flags")
 target_compile_options(${PROJECT_NAME} PRIVATE ${DEFAULT_COMPILE_FLAGS} "SHELL:${EXTRA_COMPILE_FLAGS}")
 target_link_options(${PROJECT_NAME} PRIVATE ${DEFAULT_COMPILE_FLAGS} "SHELL:${EXTRA_COMPILE_FLAGS}")
 target_include_directories(${PROJECT_NAME} PRIVATE include)
+target_include_directories(${PROJECT_NAME} PRIVATE libs)
 
 # Link glfw
 set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
