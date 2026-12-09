@@ -31,13 +31,13 @@
 namespace aglea {
 
 Renderer::Renderer(Window& window, float aspect_ratio)
-    : window(window), ctx(window), aspect_ratio(aspect_ratio) {
+    : window(window), device(window), aspect_ratio(aspect_ratio) {
     create_swap_chain();
     create_descriptor_pool();
     create_command_buffers();
 }
 
-Renderer::~Renderer() { ctx.device->waitIdle(); }
+Renderer::~Renderer() { device.logical_device->waitIdle(); }
 
 void Renderer::create_swap_chain() {
     auto extent = window.get_extent();
@@ -45,10 +45,10 @@ void Renderer::create_swap_chain() {
         extent = window.get_extent();
         window.wait_events();
     }
-    ctx.device->waitIdle();
+    device.logical_device->waitIdle();
 
     std::unique_ptr<SwapChain> old_swap_chain = std::move(swap_chain);
-    swap_chain = std::make_unique<SwapChain>(ctx, extent, old_swap_chain.get());
+    swap_chain = std::make_unique<SwapChain>(device, extent, old_swap_chain.get());
     if (old_swap_chain && (!old_swap_chain->cmpeq_swap_formats(*swap_chain) ||
                            old_swap_chain->image_count() != swap_chain->image_count())) {
         create_descriptor_pool();
@@ -61,12 +61,12 @@ void Renderer::create_swap_chain() {
 }
 
 void Renderer::create_descriptor_pool() {
-    descriptor_pool = DescriptorPool::Builder(ctx).set_max_sets(1).build();
+    descriptor_pool = DescriptorPool::Builder(device).set_max_sets(1).build();
 }
 
 void Renderer::create_command_buffers() {
     command_buffers.resize(swap_chain->image_count());
-    auto cmd = ctx.create_command_buffers(command_buffers.size());
+    auto cmd = device.create_command_buffers(command_buffers.size());
     for (std::size_t i = 0; i < command_buffers.size(); i++) {
         command_buffers[i].first = false;
         command_buffers[i].second = std::move(cmd[i]);

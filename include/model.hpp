@@ -19,18 +19,20 @@
 #include <cstdint>
 #include <istream>
 #include <memory>
+#include <optional>
 #include <vector>
+#include <vulkan/vulkan.hpp>
 
 #include "buffer.hpp"
-#include "context.hpp"
+#include "device.hpp"
 #include "matrix.hpp"
 
 namespace aglea {
 
 class Model {
-    Context& ctx;
-    std::unique_ptr<Buffer> vertex_buffer;
-    std::unique_ptr<Buffer> index_buffer;
+    Device& device;
+    Buffer vertex_buffer;
+    std::optional<Buffer> index_buffer;
 
    public:
     struct Vertex {
@@ -60,13 +62,13 @@ class Model {
         void load_models(std::istream& obj_file);
     };
 
-    Model(Context& ctx, const Builder& builder);
+    Model(Device& device, const Builder& builder);
     ~Model();
 
     Model(const Model&) = delete;
     Model& operator=(const Model&) = delete;
 
-    static std::unique_ptr<Model> create_model_from_file(Context& device, std::istream& obj_file);
+    static std::shared_ptr<Model> create_model_from_file(Device& device, std::istream& obj_file);
 
     void bind(const vk::UniqueCommandBuffer& cmd);
     void draw(const vk::UniqueCommandBuffer& cmd);

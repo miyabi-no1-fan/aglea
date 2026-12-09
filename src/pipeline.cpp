@@ -27,16 +27,16 @@ void GraphicsPipeline::bind(const vk::UniqueCommandBuffer& command_buffer) {
     command_buffer->bindPipeline(vk::PipelineBindPoint::eGraphics, *pipeline);
 }
 
-GraphicsPipeline::GraphicsPipeline(const Context& ctx,
+GraphicsPipeline::GraphicsPipeline(const Device& device,
                                    const vk::UniquePipelineLayout& pipeline_layout,
                                    const vk::UniqueRenderPass& render_pass, std::uint32_t subpass,
                                    std::span<const std::uint32_t> vertex_shader_code,
                                    std::span<const std::uint32_t> fragment_shader_code,
                                    const GraphicsPipelineConfigInfo& config) {
-    vertex_shader_module =
-        ctx.device->createShaderModuleUnique(vk::ShaderModuleCreateInfo({}, vertex_shader_code));
-    fragment_shader_module =
-        ctx.device->createShaderModuleUnique(vk::ShaderModuleCreateInfo({}, fragment_shader_code));
+    vertex_shader_module = device.logical_device->createShaderModuleUnique(
+        vk::ShaderModuleCreateInfo({}, vertex_shader_code));
+    fragment_shader_module = device.logical_device->createShaderModuleUnique(
+        vk::ShaderModuleCreateInfo({}, fragment_shader_code));
 
     vk::PipelineShaderStageCreateInfo shader_stages[2];
 
@@ -53,7 +53,8 @@ GraphicsPipeline::GraphicsPipeline(const Context& ctx,
         &config.rasterization, &config.multisample, &config.depth_stencil, &config.color_blend,
         &config.dynamic_state, *pipeline_layout, *render_pass, subpass, {}, -1);
 
-    pipeline = ctx.device->createGraphicsPipelineUnique(vk::PipelineCache(), create_info).value;
+    pipeline =
+        device.logical_device->createGraphicsPipelineUnique(vk::PipelineCache(), create_info).value;
 }
 
 GraphicsPipelineConfigInfo GraphicsPipeline::default_config() {

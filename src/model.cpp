@@ -24,6 +24,7 @@
 #include <istream>
 #include <map>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -36,28 +37,28 @@
 #pragma GCC diagnostic pop
 
 #include "buffer.hpp"
-#include "context.hpp"
+#include "device.hpp"
 
 namespace aglea {
 
-Model::Model(Context& ctx, const Builder& builder) : ctx(ctx) {
+Model::Model(Device& device, const Builder& builder) : device(device) {
     create_vertex_buffers(builder.vertices);
     create_index_buffers(builder.indices);
 }
 
 Model::~Model() {}
 
-std::unique_ptr<Model> Model::create_model_from_file(Context& device, std::istream& obj_file) {
+std::shared_ptr<Model> Model::create_model_from_file(Device& device, std::istream& obj_file) {
     Builder builder{};
     builder.load_models(obj_file);
-    return std::make_unique<Model>(device, builder);
+    return std::make_shared<Model>(device, builder);
 }
 
 void Model::create_vertex_buffers(const std::vector<Vertex>& vertices) {
     assert(vertices.size() >= 3 && "Vertex count must be at least 3");
 
-    vertex_buffer = std::make_unique<Buffer>(staging_buffer(
-        ctx, sizeof(vertices[0]), vertices.size(), vk::BufferUsageFlagBits::eVertexBuffer,
+    vertex_buffer = Buffer(staging_buffer(
+        device, sizeof(vertices[0]), vertices.size(), vk::BufferUsageFlagBits::eVertexBuffer,
         vk::MemoryPropertyFlagBits::eDeviceLocal, [&vertices](void* mapped) {
             std::memcpy(mapped, vertices.data(), vertices.size() * sizeof(vertices[0]));
         }));
@@ -65,12 +66,12 @@ void Model::create_vertex_buffers(const std::vector<Vertex>& vertices) {
 
 void Model::create_index_buffers(const std::vector<std::uint32_t>& indices) {
     if (indices.empty()) {
-        index_buffer = nullptr;
+        index_buffer = std::nullopt;
         return;
     }
 
-    index_buffer = std::make_unique<Buffer>(staging_buffer(
-        ctx, sizeof(indices[0]), indices.size(), vk::BufferUsageFlagBits::eIndexBuffer,
+    index_buffer = Buffer(staging_buffer(
+        device, sizeof(indices[0]), indices.size(), vk::BufferUsageFlagBits::eIndexBuffer,
         vk::MemoryPropertyFlagBits::eDeviceLocal, [&indices](void* mapped) {
             std::memcpy(mapped, indices.data(), indices.size() * sizeof(indices[0]));
         }));
@@ -78,11 +79,11 @@ void Model::create_index_buffers(const std::vector<std::uint32_t>& indices) {
 
 void Model::draw(const vk::UniqueCommandBuffer& cmd) {
     if (index_buffer) cmd->drawIndexed(index_buffer->get_instance_count(), 1, 0, 0, 0);
-    else cmd->draw(vertex_buffer->get_instance_count(), 1, 0, 0);
+    else cmd->draw(vertex_buffer.get_instance_count(), 1, 0, 0);
 }
 
 void Model::bind(const vk::UniqueCommandBuffer& cmd) {
-    cmd->bindVertexBuffers(0, *vertex_buffer->get_buffer(), { 0 });
+    cmd->bindVertexBuffers(0, *vertex_buffer.get_buffer(), { 0 });
     if (index_buffer) cmd->bindIndexBuffer(*index_buffer->get_buffer(), 0, vk::IndexType::eUint32);
 }
 

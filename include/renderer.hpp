@@ -22,8 +22,8 @@
 #include <vector>
 #include <vulkan/vulkan.hpp>
 
-#include "context.hpp"
 #include "descriptors.hpp"
+#include "device.hpp"
 #include "render_system.hpp"
 #include "swap_chain.hpp"
 #include "window.hpp"
@@ -33,7 +33,7 @@ namespace aglea {
 class Renderer {
    public:
     Window& window;
-    Context ctx;
+    Device device;
     std::unique_ptr<SwapChain> swap_chain{};
     std::vector<std::pair<bool, vk::UniqueCommandBuffer>> command_buffers{};
     std::unique_ptr<DescriptorPool> descriptor_pool;

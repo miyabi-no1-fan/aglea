@@ -41,7 +41,7 @@ class RenderSystemGeneric : RenderSystem {
     std::unique_ptr<DescriptorSetLayout> descriptor_set_layout;
 
     std::vector<vk::UniqueDescriptorSet> descriptor_sets;
-    std::vector<std::unique_ptr<Buffer>> uniform_buffers;
+    std::vector<Buffer> uniform_buffers;
 
     struct UniformBuffer {
         mat4x4 projection_view = mat4x4::identity();

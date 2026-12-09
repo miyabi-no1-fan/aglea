@@ -74,18 +74,18 @@ void RenderSystemGeneric::create_uniform_buffers() {
     uniform_buffers.clear();
     uniform_buffers.resize(renderer.swap_chain->image_count());
     for (auto&& uniform_buffer : uniform_buffers) {
-        uniform_buffer = std::make_unique<Buffer>(
-            renderer.ctx, sizeof(UniformBuffer), 1, vk::BufferUsageFlagBits::eUniformBuffer,
+        uniform_buffer = Buffer(
+            renderer.device, sizeof(UniformBuffer), 1, vk::BufferUsageFlagBits::eUniformBuffer,
             vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent |
                 vk::MemoryPropertyFlagBits::eHostCached);
-        uniform_buffer->map();
-        auto* v = static_cast<UniformBuffer*>(uniform_buffer->get_mapped_memory());
+        uniform_buffer.map();
+        auto* v = static_cast<UniformBuffer*>(uniform_buffer.get_mapped_memory());
         *v = ubo;
     }
 }
 
 void RenderSystemGeneric::create_descriptors() {
-    descriptor_set_layout = DescriptorSetLayout::Builder(renderer.ctx)
+    descriptor_set_layout = DescriptorSetLayout::Builder(renderer.device)
                                 .add_binding(0, vk::DescriptorType::eUniformBuffer,
                                              vk::ShaderStageFlagBits::eAllGraphics)
                                 .build();
@@ -94,18 +94,19 @@ void RenderSystemGeneric::create_descriptors() {
     descriptor_sets.resize(renderer.swap_chain->image_count());
     for (std::size_t i = 0; i < renderer.swap_chain->image_count(); i++) {
         descriptor_sets[i] =
-            DescriptorWriter(renderer.ctx, *descriptor_set_layout, *renderer.descriptor_pool)
-                .write_buffer(0, uniform_buffers[i]->descriptor_info())
+            DescriptorWriter(renderer.device, *descriptor_set_layout, *renderer.descriptor_pool)
+                .write_buffer(0, uniform_buffers[i].descriptor_info())
                 .build();
     }
 }
 
 void RenderSystemGeneric::create_pipeline() {
-    pipeline_layout = renderer.ctx.device->createPipelineLayoutUnique(vk::PipelineLayoutCreateInfo(
-        vk::PipelineLayoutCreateFlags(), *descriptor_set_layout->get_descriptor_set_layout()));
+    pipeline_layout =
+        renderer.device.logical_device->createPipelineLayoutUnique(vk::PipelineLayoutCreateInfo(
+            vk::PipelineLayoutCreateFlags(), *descriptor_set_layout->get_descriptor_set_layout()));
 
     pipeline = std::make_unique<GraphicsPipeline>(
-        renderer.ctx, pipeline_layout, renderer.swap_chain->get_render_pass(), 0,
+        renderer.device, pipeline_layout, renderer.swap_chain->get_render_pass(), 0,
         std::span<const std::uint32_t>(reinterpret_cast<const std::uint32_t*>(vertex_shader),
                                        sizeof(vertex_shader) / sizeof(std::uint32_t)),
         std::span<const std::uint32_t>(reinterpret_cast<const std::uint32_t*>(fragment_shader),

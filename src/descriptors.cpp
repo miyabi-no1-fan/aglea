@@ -39,19 +39,19 @@ DescriptorSetLayout::Builder& DescriptorSetLayout::Builder::add_binding(
 }
 
 std::unique_ptr<DescriptorSetLayout> DescriptorSetLayout::Builder::build() const {
-    return std::make_unique<DescriptorSetLayout>(ctx, bindings);
+    return std::make_unique<DescriptorSetLayout>(device, bindings);
 }
 
 // *************** Descriptor Set Layout *********************
 
 DescriptorSetLayout::DescriptorSetLayout(
-    const Context& ctx,
+    const Device& device,
     const std::unordered_map<std::uint32_t, vk::DescriptorSetLayoutBinding>& bindings)
     : bindings{ bindings } {
     std::vector<vk::DescriptorSetLayoutBinding> set_layout_bindings{};
     set_layout_bindings.reserve(bindings.bucket_count());
     for (auto&& kv : bindings) set_layout_bindings.push_back(kv.second);
-    descriptor_set_layout = ctx.device->createDescriptorSetLayoutUnique(
+    descriptor_set_layout = device.logical_device->createDescriptorSetLayoutUnique(
         vk::DescriptorSetLayoutCreateInfo({}, set_layout_bindings));
 }
 
@@ -74,37 +74,38 @@ DescriptorPool::Builder& DescriptorPool::Builder::set_max_sets(std::uint32_t cou
 }
 
 std::unique_ptr<DescriptorPool> DescriptorPool::Builder::build() const {
-    return std::make_unique<DescriptorPool>(ctx, max_sets, pool_flags, pool_sizes);
+    return std::make_unique<DescriptorPool>(device, max_sets, pool_flags, pool_sizes);
 }
 
 // *************** Descriptor Pool *********************
 
-DescriptorPool::DescriptorPool(const Context& ctx, std::uint32_t max_sets,
+DescriptorPool::DescriptorPool(const Device& device, std::uint32_t max_sets,
                                vk::DescriptorPoolCreateFlags pool_flags,
                                const std::vector<vk::DescriptorPoolSize>& pool_sizes)
-    : ctx{ ctx } {
-    descriptor_pool = ctx.device->createDescriptorPoolUnique(vk::DescriptorPoolCreateInfo(
-        pool_flags | vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet, max_sets,
-        static_cast<std::uint32_t>(pool_sizes.size()), pool_sizes.data()));
+    : device{ device } {
+    descriptor_pool =
+        device.logical_device->createDescriptorPoolUnique(vk::DescriptorPoolCreateInfo(
+            pool_flags | vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet, max_sets,
+            static_cast<std::uint32_t>(pool_sizes.size()), pool_sizes.data()));
 }
 
 vk::UniqueDescriptorSet DescriptorPool::allocate_descriptor_set(
     const vk::UniqueDescriptorSetLayout& descriptor_set_layout) const {
-    return std::move(ctx.device->allocateDescriptorSetsUnique(
+    return std::move(device.logical_device->allocateDescriptorSetsUnique(
         vk::DescriptorSetAllocateInfo(*descriptor_pool, *descriptor_set_layout))[0]);
 }
 
 void DescriptorPool::free_descriptor_set(const std::vector<vk::DescriptorSet>& descriptors) const {
-    ctx.device->freeDescriptorSets(*descriptor_pool, descriptors);
+    device.logical_device->freeDescriptorSets(*descriptor_pool, descriptors);
 }
 
-void DescriptorPool::reset_pool() { ctx.device->resetDescriptorPool(*descriptor_pool); }
+void DescriptorPool::reset_pool() { device.logical_device->resetDescriptorPool(*descriptor_pool); }
 
 // *************** Descriptor Writer *********************
 
-DescriptorWriter::DescriptorWriter(const Context& ctx, DescriptorSetLayout& set_layout,
+DescriptorWriter::DescriptorWriter(const Device& device, DescriptorSetLayout& set_layout,
                                    DescriptorPool& pool)
-    : ctx(ctx), set_layout{ set_layout }, pool{ pool } {}
+    : device(device), set_layout{ set_layout }, pool{ pool } {}
 
 DescriptorWriter& DescriptorWriter::write_buffer(std::uint32_t binding,
                                                  vk::DescriptorBufferInfo buffer_info,
@@ -152,7 +153,7 @@ void DescriptorWriter::overwrite(const vk::UniqueDescriptorSet& set) {
                 imageInfo, nullptr, nullptr));
         }
     }
-    ctx.device->updateDescriptorSets(writes, {});
+    device.logical_device->updateDescriptorSets(writes, {});
 }
 
 };  // namespace aglea

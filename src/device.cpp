@@ -15,7 +15,7 @@
     You should have received a copy of the GNU General Public License
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
-#include "context.hpp"
+#include "device.hpp"
 
 #include <cstdint>
 #include <set>
@@ -26,7 +26,7 @@
 
 namespace aglea {
 
-Context::Context(const Window& window) : window{ window } {
+Device::Device(const Window& window) : window{ window } {
     create_instance();
     create_surface();
     pick_physical_device();
@@ -34,13 +34,13 @@ Context::Context(const Window& window) : window{ window } {
     create_command_pool();
 }
 
-void Context::create_instance() {
+void Device::create_instance() {
     auto extensions = get_required_extensions();
     instance = vk::createInstanceUnique(
         vk::InstanceCreateInfo({}, &app_info, validation_layers, extensions));
 }
 
-std::vector<const char*> Context::get_required_extensions() {
+std::vector<const char*> Device::get_required_extensions() {
     std::uint32_t glfwExtensionCount = 0;
     const char** glfwExtensions;
     glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
@@ -52,9 +52,9 @@ std::vector<const char*> Context::get_required_extensions() {
     return extensions;
 }
 
-void Context::create_surface() { surface = window.create_window_surface(instance); }
+void Device::create_surface() { surface = window.create_window_surface(instance); }
 
-void Context::pick_physical_device() {
+void Device::pick_physical_device() {
     for (const auto& device : instance->enumeratePhysicalDevices()) {
         if (is_device_suitable(device)) {
             physical_device = vk::UniquePhysicalDevice(device);
@@ -65,7 +65,7 @@ void Context::pick_physical_device() {
     physical_device->getProperties(&properties);
 }
 
-bool Context::is_device_suitable(const vk::PhysicalDevice& physical_device) {
+bool Device::is_device_suitable(const vk::PhysicalDevice& physical_device) {
     QueueFamilyIndices indices = find_queue_families(physical_device);
 
     bool extensions_supported = check_device_extension_support(physical_device);
@@ -83,8 +83,7 @@ bool Context::is_device_suitable(const vk::PhysicalDevice& physical_device) {
            suppored_features.samplerAnisotropy;
 }
 
-Context::QueueFamilyIndices Context::find_queue_families(
-    const vk::PhysicalDevice& physical_device) {
+Device::QueueFamilyIndices Device::find_queue_families(const vk::PhysicalDevice& physical_device) {
     QueueFamilyIndices indices = {};
 
     std::uint32_t i = 0;
@@ -108,7 +107,7 @@ Context::QueueFamilyIndices Context::find_queue_families(
     return indices;
 }
 
-bool Context::check_device_extension_support(const vk::PhysicalDevice& device) {
+bool Device::check_device_extension_support(const vk::PhysicalDevice& device) {
     auto available_extensions = device.enumerateDeviceExtensionProperties();
     std::set<std::string> required_extensions_set(device_extensions.begin(),
                                                   device_extensions.end());
@@ -117,7 +116,7 @@ bool Context::check_device_extension_support(const vk::PhysicalDevice& device) {
     return required_extensions_set.empty();
 }
 
-SwapChainSupportDetails Context::query_swap_chain_support(
+SwapChainSupportDetails Device::query_swap_chain_support(
     const vk::PhysicalDevice& physical_device) const {
     SwapChainSupportDetails details;
     details.capabilities = physical_device.getSurfaceCapabilitiesKHR(*surface);
@@ -126,7 +125,7 @@ SwapChainSupportDetails Context::query_swap_chain_support(
     return details;
 }
 
-void Context::create_logical_device() {
+void Device::create_logical_device() {
     QueueFamilyIndices indices = find_queue_families(*physical_device);
     graphics_family_index = indices.graphics_family;
     present_family_index = indices.present_family;
@@ -141,22 +140,22 @@ void Context::create_logical_device() {
     vk::PhysicalDeviceFeatures device_features = {};
     device_features.samplerAnisotropy = vk::True;
 
-    device = physical_device->createDeviceUnique(
+    logical_device = physical_device->createDeviceUnique(
         vk::DeviceCreateInfo({}, queue_create_infos, {}, device_extensions, &device_features));
 
-    graphics_queue = vk::UniqueQueue(device->getQueue(graphics_family_index, 0));
-    present_queue = vk::UniqueQueue(device->getQueue(present_family_index, 0));
+    graphics_queue = vk::UniqueQueue(logical_device->getQueue(graphics_family_index, 0));
+    present_queue = vk::UniqueQueue(logical_device->getQueue(present_family_index, 0));
 }
 
-void Context::create_command_pool() {
-    command_pool = device->createCommandPoolUnique(
+void Device::create_command_pool() {
+    command_pool = logical_device->createCommandPoolUnique(
         vk::CommandPoolCreateInfo(vk::CommandPoolCreateFlagBits::eTransient |
                                       vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
                                   graphics_family_index));
 }
 
-std::uint32_t Context::find_memory_type(std::uint32_t typeFilter,
-                                        vk::MemoryPropertyFlags properties) const {
+std::uint32_t Device::find_memory_type(std::uint32_t typeFilter,
+                                       vk::MemoryPropertyFlags properties) const {
     vk::PhysicalDeviceMemoryProperties memProperties = physical_device->getMemoryProperties();
     for (std::uint32_t i = 0; i < memProperties.memoryTypeCount; i++) {
         if ((typeFilter & (1 << i)) &&

@@ -23,7 +23,7 @@
 #include <vector>
 #include <vulkan/vulkan.hpp>
 
-#include "context.hpp"
+#include "device.hpp"
 
 namespace aglea {
 
@@ -31,7 +31,7 @@ class DescriptorSetLayout {
    public:
     class Builder {
        public:
-        Builder(Context& ctx) : ctx{ ctx } {}
+        Builder(Device& device) : device{ device } {}
 
         Builder& add_binding(std::uint32_t binding, vk::DescriptorType descriptor_type,
                              vk::ShaderStageFlags stage_flags,
@@ -39,13 +39,13 @@ class DescriptorSetLayout {
         std::unique_ptr<DescriptorSetLayout> build() const;
 
        private:
-        const Context& ctx;
+        const Device& device;
         std::unordered_map<std::uint32_t, vk::DescriptorSetLayoutBinding> bindings{};
     };
 
     DescriptorSetLayout() {}
     DescriptorSetLayout(
-        const Context& ctx,
+        const Device& device,
         const std::unordered_map<std::uint32_t, vk::DescriptorSetLayoutBinding>& bindings);
     DescriptorSetLayout(const DescriptorSetLayout&) = delete;
     DescriptorSetLayout& operator=(const DescriptorSetLayout&) = delete;
@@ -67,7 +67,7 @@ class DescriptorPool {
    public:
     class Builder {
        public:
-        Builder(const Context& ctx) : ctx{ ctx } {}
+        Builder(const Device& device) : device{ device } {}
 
         Builder& add_pool_size(vk::DescriptorType descriptor_type, std::uint32_t count);
         Builder& set_pool_flags(vk::DescriptorPoolCreateFlags flags);
@@ -75,13 +75,13 @@ class DescriptorPool {
         std::unique_ptr<DescriptorPool> build() const;
 
        private:
-        const Context& ctx;
+        const Device& device;
         std::vector<vk::DescriptorPoolSize> pool_sizes{};
         std::uint32_t max_sets = 1000;
         vk::DescriptorPoolCreateFlags pool_flags = {};
     };
 
-    DescriptorPool(const Context& ctx, std::uint32_t max_sets,
+    DescriptorPool(const Device& device, std::uint32_t max_sets,
                    vk::DescriptorPoolCreateFlags pool_flags,
                    const std::vector<vk::DescriptorPoolSize>& pool_sizes);
     DescriptorPool(const DescriptorPool&) = delete;
@@ -93,7 +93,7 @@ class DescriptorPool {
     void reset_pool();
 
    private:
-    const Context& ctx;
+    const Device& device;
     vk::UniqueDescriptorPool descriptor_pool;
 
     friend class DescriptorWriter;
@@ -101,7 +101,7 @@ class DescriptorPool {
 
 class DescriptorWriter {
    public:
-    DescriptorWriter(const Context& ctx, DescriptorSetLayout& set_layout, DescriptorPool& pool);
+    DescriptorWriter(const Device& device, DescriptorSetLayout& set_layout, DescriptorPool& pool);
 
     DescriptorWriter& write_buffer(std::uint32_t binding, vk::DescriptorBufferInfo buffer_info,
                                    std::optional<vk::BufferView> buffer_view = {});
@@ -111,7 +111,7 @@ class DescriptorWriter {
     void overwrite(const vk::UniqueDescriptorSet& set);
 
    private:
-    const Context& ctx;
+    const Device& device;
     DescriptorSetLayout& set_layout;
     DescriptorPool& pool;
 

@@ -30,23 +30,25 @@ vk::DeviceSize Buffer::get_alignment(vk::DeviceSize instance_size,
     return instance_size;
 }
 
-Buffer::Buffer(const Context& ctx, vk::DeviceSize instance_size, std::uint32_t instance_count,
+Buffer::Buffer(const Device& device, vk::DeviceSize instance_size, std::uint32_t instance_count,
                vk::BufferUsageFlags usage_flags, vk::MemoryPropertyFlags memory_property_flags,
                vk::DeviceSize min_offset_alignment)
-    : ctx{ &ctx },
+    : device{ &device },
       instance_count{ instance_count },
       instance_size{ instance_size },
       usage_flags{ usage_flags },
       memory_property_flags{ memory_property_flags } {
     alignment_size = get_alignment(instance_size, min_offset_alignment);
     buffer_size = alignment_size * instance_count;
-    buffer = ctx.device->createBufferUnique(vk::BufferCreateInfo(
-        {}, buffer_size, usage_flags, vk::SharingMode::eExclusive, 1, &ctx.graphics_family_index));
-    vk::MemoryRequirements memRequirements = ctx.device->getBufferMemoryRequirements(*buffer);
-    memory = ctx.device->allocateMemoryUnique(vk::MemoryAllocateInfo(
+    buffer = device.logical_device->createBufferUnique(
+        vk::BufferCreateInfo({}, buffer_size, usage_flags, vk::SharingMode::eExclusive, 1,
+                             &device.graphics_family_index));
+    vk::MemoryRequirements memRequirements =
+        device.logical_device->getBufferMemoryRequirements(*buffer);
+    memory = device.logical_device->allocateMemoryUnique(vk::MemoryAllocateInfo(
         memRequirements.size,
-        ctx.find_memory_type(memRequirements.memoryTypeBits, memory_property_flags)));
-    ctx.device->bindBufferMemory(*buffer, *memory, 0);
+        device.find_memory_type(memRequirements.memoryTypeBits, memory_property_flags)));
+    device.logical_device->bindBufferMemory(*buffer, *memory, 0);
 }
 
 Buffer::~Buffer() { unmap(); }
@@ -59,12 +61,12 @@ Buffer::~Buffer() { unmap(); }
  * @param offset (Optional) Byte offset from beginning
  */
 void Buffer::map(vk::DeviceSize size, vk::DeviceSize offset) {
-    mapped = static_cast<void*>(ctx->device->mapMemory(*memory, offset, size));
+    mapped = static_cast<void*>(device->logical_device->mapMemory(*memory, offset, size));
 }
 
 void Buffer::unmap() {
     if (mapped) {
-        ctx->device->unmapMemory(*memory);
+        device->logical_device->unmapMemory(*memory);
         mapped = nullptr;
     }
 }
@@ -85,7 +87,7 @@ void Buffer::write_to_buffer(void* data, vk::DeviceSize size, vk::DeviceSize off
  * @note Only required for non-coherent memory
  */
 void Buffer::flush(vk::DeviceSize size, vk::DeviceSize offset) {
-    ctx->device->flushMappedMemoryRanges(vk::MappedMemoryRange(*memory, offset, size));
+    device->logical_device->flushMappedMemoryRanges(vk::MappedMemoryRange(*memory, offset, size));
 }
 
 /**
@@ -94,7 +96,8 @@ void Buffer::flush(vk::DeviceSize size, vk::DeviceSize offset) {
  * @note Only required for non-coherent memory
  */
 void Buffer::invalidate(vk::DeviceSize size, vk::DeviceSize offset) {
-    ctx->device->invalidateMappedMemoryRanges(vk::MappedMemoryRange(*memory, offset, size));
+    device->logical_device->invalidateMappedMemoryRanges(
+        vk::MappedMemoryRange(*memory, offset, size));
 }
 
 /**

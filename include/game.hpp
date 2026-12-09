@@ -35,7 +35,7 @@ class Game {
 
    public:
     Game();
-    ~Game() { renderer.ctx.device->waitIdle(); }
+    ~Game() { renderer.device.logical_device->waitIdle(); }
     void play();
 };
 

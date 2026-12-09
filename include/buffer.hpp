@@ -19,13 +19,14 @@
 #include <cstdint>
 #include <vulkan/vulkan.hpp>
 
-#include "context.hpp"
+#include "device.hpp"
 
 namespace aglea {
 
 class Buffer {
    public:
-    Buffer(const Context& ctx, vk::DeviceSize instance_size, std::uint32_t instance_count,
+    Buffer() = default;
+    Buffer(const Device& device, vk::DeviceSize instance_size, std::uint32_t instance_count,
            vk::BufferUsageFlags usage_flags, vk::MemoryPropertyFlags memory_property_flags,
            vk::DeviceSize min_offset_alignment = 1);
     ~Buffer();
@@ -64,7 +65,7 @@ class Buffer {
     static vk::DeviceSize get_alignment(vk::DeviceSize instance_size,
                                         vk::DeviceSize min_offset_alignment);
 
-    const Context* ctx;
+    const Device* device = nullptr;
     void* mapped = nullptr;
     vk::UniqueBuffer buffer;
     vk::UniqueDeviceMemory memory;
@@ -79,18 +80,18 @@ class Buffer {
 
 // F(void*)
 template <typename F>
-static Buffer staging_buffer(const Context& ctx, vk::DeviceSize instance_size,
+static Buffer staging_buffer(const Device& device, vk::DeviceSize instance_size,
                              std::uint32_t instance_count, vk::BufferUsageFlags usage,
                              vk::MemoryPropertyFlags properties, F&& f) {
     Buffer staged(
-        ctx, instance_size, instance_count, vk::BufferUsageFlagBits::eTransferSrc,
+        device, instance_size, instance_count, vk::BufferUsageFlagBits::eTransferSrc,
         vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent);
     staged.map();
     f(staged.get_mapped_memory());
     staged.unmap();
-    Buffer buffer(ctx, instance_size, instance_count, usage | vk::BufferUsageFlagBits::eTransferDst,
-                  properties);
-    ctx.single_time_commands([&staged, &buffer](vk::UniqueCommandBuffer& cmd) {
+    Buffer buffer(device, instance_size, instance_count,
+                  usage | vk::BufferUsageFlagBits::eTransferDst, properties);
+    device.single_time_commands([&staged, &buffer](vk::UniqueCommandBuffer& cmd) {
         cmd->copyBuffer(*staged.get_buffer(), *buffer.get_buffer(),
                         vk::BufferCopy(0, 0, buffer.get_buffer_size()));
     });

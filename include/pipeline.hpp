@@ -20,7 +20,7 @@
 #include <vector>
 #include <vulkan/vulkan.hpp>
 
-#include "context.hpp"
+#include "device.hpp"
 
 namespace aglea {
 
@@ -48,7 +48,7 @@ class GraphicsPipeline {
     vk::UniqueShaderModule vertex_shader_module;
     vk::UniqueShaderModule fragment_shader_module;
 
-    GraphicsPipeline(const Context& ctx, const vk::UniquePipelineLayout& pipeline_layout,
+    GraphicsPipeline(const Device& device, const vk::UniquePipelineLayout& pipeline_layout,
                      const vk::UniqueRenderPass& render_pass, std::uint32_t subpass,
                      std::span<const std::uint32_t> vertex_shader_code,
                      std::span<const std::uint32_t> fragment_shader_code,

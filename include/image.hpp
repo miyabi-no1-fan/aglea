@@ -18,14 +18,14 @@
 #pragma once
 #include <vulkan/vulkan.hpp>
 
-#include "context.hpp"
-#include "vulkan/vulkan.hpp"
+#include "device.hpp"
 
 namespace aglea {
 
 class Image {
    public:
-    Image(const Context& ctx, vk::ImageType type, vk::Format format, vk::Extent3D extent,
+    Image() = default;
+    Image(const Device& device, vk::ImageType type, vk::Format format, vk::Extent3D extent,
           vk::ImageUsageFlags usage_flags, vk::MemoryPropertyFlags memory_property_flags);
     ~Image();
 
@@ -55,7 +55,7 @@ class Image {
     vk::MemoryPropertyFlags get_memory_property_flags() const { return memory_property_flags; }
 
    private:
-    const Context* ctx;
+    const Device* device = nullptr;
     void* mapped = nullptr;
     vk::UniqueImage image;
     vk::UniqueImageView view;

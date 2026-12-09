@@ -22,9 +22,10 @@
 
 namespace aglea {
 
-static std::uint32_t find_memory_type(const Context& ctx, std::uint32_t typeFilter,
+static std::uint32_t find_memory_type(const Device& device, std::uint32_t typeFilter,
                                       vk::MemoryPropertyFlags properties) {
-    vk::PhysicalDeviceMemoryProperties memProperties = ctx.physical_device->getMemoryProperties();
+    vk::PhysicalDeviceMemoryProperties memProperties =
+        device.physical_device->getMemoryProperties();
     for (std::uint32_t i = 0; i < memProperties.memoryTypeCount; i++) {
         if ((typeFilter & (1 << i)) &&
             (memProperties.memoryTypes[i].propertyFlags & properties) == properties) {
@@ -34,25 +35,26 @@ static std::uint32_t find_memory_type(const Context& ctx, std::uint32_t typeFilt
     throw std::runtime_error("failed to find suitable memory type!");
 }
 
-Image::Image(const Context& ctx, vk::ImageType type, vk::Format format, vk::Extent3D extent,
+Image::Image(const Device& device, vk::ImageType type, vk::Format format, vk::Extent3D extent,
              vk::ImageUsageFlags usage_flags, vk::MemoryPropertyFlags memory_property_flags)
-    : ctx(&ctx),
+    : device(&device),
       type(type),
       format(format),
       extent(extent),
       usage_flags(usage_flags),
       memory_property_flags(memory_property_flags) {
-    image = ctx.device->createImageUnique(
+    image = device.logical_device->createImageUnique(
         vk::ImageCreateInfo({}, type, format, extent, 1, 1, vk::SampleCountFlagBits::e1,
                             vk::ImageTiling::eOptimal, usage_flags, vk::SharingMode::eExclusive,
-                            ctx.graphics_family_index, vk::ImageLayout::eUndefined));
-    vk::MemoryRequirements memRequirements = ctx.device->getImageMemoryRequirements(*image);
-    memory = ctx.device->allocateMemoryUnique(vk::MemoryAllocateInfo(
+                            device.graphics_family_index, vk::ImageLayout::eUndefined));
+    vk::MemoryRequirements memRequirements =
+        device.logical_device->getImageMemoryRequirements(*image);
+    memory = device.logical_device->allocateMemoryUnique(vk::MemoryAllocateInfo(
         memRequirements.size,
-        find_memory_type(ctx, memRequirements.memoryTypeBits, memory_property_flags)));
-    ctx.device->bindImageMemory(*image, *memory, 0);
+        find_memory_type(device, memRequirements.memoryTypeBits, memory_property_flags)));
+    device.logical_device->bindImageMemory(*image, *memory, 0);
 
-    view = ctx.device->createImageViewUnique(vk::ImageViewCreateInfo(
+    view = device.logical_device->createImageViewUnique(vk::ImageViewCreateInfo(
         {}, *image, vk::ImageViewType(type), format, {},
         vk::ImageSubresourceRange(vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1)));
 }
@@ -60,12 +62,12 @@ Image::Image(const Context& ctx, vk::ImageType type, vk::Format format, vk::Exte
 Image::~Image() { unmap(); }
 
 void Image::map(vk::DeviceSize size, vk::DeviceSize offset) {
-    mapped = static_cast<void*>(ctx->device->mapMemory(*memory, offset, size));
+    mapped = static_cast<void*>(device->logical_device->mapMemory(*memory, offset, size));
 }
 
 void Image::unmap() {
     if (mapped) {
-        ctx->device->unmapMemory(*memory);
+        device->logical_device->unmapMemory(*memory);
         mapped = nullptr;
     }
 }
@@ -80,7 +82,7 @@ void Image::write_to_image(void* data, vk::DeviceSize size, vk::DeviceSize offse
  * @note Only required for non-coherent memory
  */
 void Image::flush(vk::DeviceSize size, vk::DeviceSize offset) {
-    ctx->device->flushMappedMemoryRanges(vk::MappedMemoryRange(*memory, offset, size));
+    device->logical_device->flushMappedMemoryRanges(vk::MappedMemoryRange(*memory, offset, size));
 }
 
 /**
@@ -89,7 +91,8 @@ void Image::flush(vk::DeviceSize size, vk::DeviceSize offset) {
  * @note Only required for non-coherent memory
  */
 void Image::invalidate(vk::DeviceSize size, vk::DeviceSize offset) {
-    ctx->device->invalidateMappedMemoryRanges(vk::MappedMemoryRange(*memory, offset, size));
+    device->logical_device->invalidateMappedMemoryRanges(
+        vk::MappedMemoryRange(*memory, offset, size));
 }
 
 /**

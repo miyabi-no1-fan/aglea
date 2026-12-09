@@ -30,7 +30,7 @@ struct SwapChainSupportDetails {
     std::vector<vk::PresentModeKHR> present_modes;
 };
 
-class Context {
+class Device {
     #ifdef NDEBUG
     const std::vector<const char*> validation_layers = {};
     #else
@@ -51,18 +51,18 @@ class Context {
     vk::PhysicalDeviceProperties properties;
     std::uint32_t graphics_family_index;
     std::uint32_t present_family_index;
-    vk::UniqueDevice device;
+    vk::UniqueDevice logical_device;
     vk::UniqueQueue graphics_queue;
     vk::UniqueQueue present_queue;
     vk::UniqueCommandPool command_pool;
     vk::UniqueSurfaceKHR surface;
 
-    Context(const Window& window);
+    Device(const Window& window);
 
-    Context(const Context&) = delete;
-    Context& operator=(const Context&) = delete;
-    Context(Context&&) = delete;
-    Context& operator=(Context&&) = delete;
+    Device(const Device&) = delete;
+    Device& operator=(const Device&) = delete;
+    Device(Device&&) = delete;
+    Device& operator=(Device&&) = delete;
 
     SwapChainSupportDetails get_swap_chain_support() const {
         return query_swap_chain_support(*physical_device);
@@ -74,24 +74,24 @@ class Context {
     std::vector<vk::UniqueCommandBuffer> create_command_buffers(
         std::uint32_t count,
         vk::CommandBufferLevel level = vk::CommandBufferLevel::ePrimary) const {
-        return device->allocateCommandBuffersUnique(
+        return logical_device->allocateCommandBuffersUnique(
             vk::CommandBufferAllocateInfo(*command_pool, level, count));
     }
 
     // void f(vk::UniqueCommandBuffer& cmd);
     template <typename F>
     void single_time_commands(F&& f) const {
-        vk::UniqueCommandBuffer cmd = std::move(device->allocateCommandBuffersUnique(
+        vk::UniqueCommandBuffer cmd = std::move(logical_device->allocateCommandBuffersUnique(
             vk::CommandBufferAllocateInfo(*command_pool, vk::CommandBufferLevel::ePrimary, 1))[0]);
 
         cmd->begin(vk::CommandBufferBeginInfo(vk::CommandBufferUsageFlagBits::eOneTimeSubmit));
         (void)f(cmd);
         cmd->end();
 
-        vk::UniqueFence fence = device->createFenceUnique({});
+        vk::UniqueFence fence = logical_device->createFenceUnique({});
         graphics_queue->submit(vk::SubmitInfo({}, {}, *cmd), *fence);
-        if (device->waitForFences(*fence, vk::True, UINT64_MAX) != vk::Result::eSuccess)
-            throw std::runtime_error("device->waitForFences failed.");
+        if (logical_device->waitForFences(*fence, vk::True, UINT64_MAX) != vk::Result::eSuccess)
+            throw std::runtime_error("logical_device->waitForFences failed.");
     }
 
    private:

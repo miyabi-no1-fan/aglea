@@ -20,7 +20,7 @@
 #include <vector>
 #include <vulkan/vulkan.hpp>
 
-#include "context.hpp"
+#include "device.hpp"
 
 namespace aglea {
 
@@ -37,7 +37,7 @@ class SwapChain {
     std::vector<vk::Image> swap_chain_images;
     std::vector<vk::UniqueImageView> swap_chain_image_views;
 
-    const Context& ctx;
+    const Device& device;
     vk::Extent2D window_extent;
 
     vk::UniqueSwapchainKHR swap_chain;
@@ -51,7 +51,7 @@ class SwapChain {
    public:
     static constexpr int MAX_FRAMES_IN_FLIGHT = 2;
 
-    SwapChain(const Context& ctx, vk::Extent2D extent, const SwapChain* old_swap_chain = nullptr);
+    SwapChain(const Device& device, vk::Extent2D extent, const SwapChain* old_swap_chain = nullptr);
 
     SwapChain(const SwapChain&) = delete;
     SwapChain& operator=(const SwapChain&) = delete;
