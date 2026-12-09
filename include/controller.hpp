@@ -27,7 +27,7 @@ class Controller {
     double prev_cursor_ypos;
 
     float move_speed = 3.f;
-    float cursor_speed = 1.0f;
+    float cursor_speed = 0.05f;
 
    public:
     void handle_user_movement_input(const Window& window, float dt, Object& user);

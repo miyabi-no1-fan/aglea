@@ -30,10 +30,10 @@
 
 namespace aglea {
 
-static constexpr float GAME_ASPECT_RATIO = 1.0f / 1.0f;  // w / h
+static constexpr float GAME_ASPECT_RATIO = 16.0f / 9.0f;  // w / h
 static constexpr std::size_t DEFAULT_WIDTH = 1280;
 static constexpr std::size_t DEFAULT_HEIGHT = 720;
-static constexpr std::size_t DEFAULT_FPS = 24;
+static constexpr std::size_t DEFAULT_FPS = 60;
 static constexpr const char* GAME_NAME = "aglea";
 
 class Game {
