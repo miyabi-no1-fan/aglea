@@ -27,14 +27,14 @@ layout(location = 1) in vec3 color;
 layout(location = 2) in vec3 normal;
 layout(location = 3) in vec3 texcoord;
 
-layout(set = 0, binding = 0) uniform UniformBuffer {
+layout(set = 0, binding = 0, std140, row_major) uniform UniformBuffer {
     mat4 projection_view;
     vec4 light_position;
     vec4 light_color;
     vec4 ambient_light_color;
 };
 
-layout(push_constant) uniform PushConstant {
+layout(push_constant, std140, row_major) uniform PushConstant {
     mat4 model_matrix;
     mat4 normal_matrix;
 };
