@@ -65,6 +65,10 @@ void Controller::handle_user_movement_input(const Window& window, float dt, Obje
     if (move.length() > std::numeric_limits<float>::epsilon()) {
         user.translation += move_speed * dt * vec3::normalize(move);
     }
+
+    if (glfwGetKey(window.get_window(), GLFW_KEY_LEFT_ALT) == GLFW_PRESS)
+        glfwSetInputMode(window.get_window(), GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+    else glfwSetInputMode(window.get_window(), GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 }
 
 }  // namespace aglea
