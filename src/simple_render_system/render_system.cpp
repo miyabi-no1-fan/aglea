@@ -24,6 +24,7 @@
 #include <vulkan/vulkan.hpp>
 
 #include "buffer.hpp"
+#include "swap_chain.hpp"
 
 namespace aglea {
 
@@ -49,12 +50,14 @@ void SimpleRenderSystem::init() {
     create_pipeline();
 }
 
-void SimpleRenderSystem::pre(const vk::UniqueCommandBuffer&, std::uint32_t) {}
+void SimpleRenderSystem::pre(const vk::UniqueCommandBuffer&) {}
 
-void SimpleRenderSystem::draw(const vk::UniqueCommandBuffer& cmd, std::uint32_t i) {
+void SimpleRenderSystem::draw(const vk::UniqueCommandBuffer& cmd) {
+    auto frame_index = renderer.swap_chain->current_frame_index();
+
     pipeline->bind(cmd);
     cmd->bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline_layout, 0,
-                            *descriptor_sets[i], {});
+                            *descriptor_sets[frame_index], {});
     for (auto&& kv : objects) {
         auto&& obj = kv.second;
 
@@ -70,13 +73,14 @@ void SimpleRenderSystem::draw(const vk::UniqueCommandBuffer& cmd, std::uint32_t 
     }
 }
 
-void SimpleRenderSystem::update(std::uint32_t i) {
-    *static_cast<UniformBuffer*>(uniform_buffers[i].get_mapped_memory()) = ubo;
+void SimpleRenderSystem::update() {
+    auto frame_index = renderer.swap_chain->current_frame_index();
+    *static_cast<UniformBuffer*>(uniform_buffers[frame_index].get_mapped_memory()) = ubo;
 }
 
 void SimpleRenderSystem::create_uniform_buffers() {
     uniform_buffers.clear();
-    uniform_buffers.resize(renderer.swap_chain->image_count());
+    uniform_buffers.resize(SwapChain::MAX_FRAMES_IN_FLIGHT);
     for (auto&& uniform_buffer : uniform_buffers) {
         uniform_buffer = Buffer(
             renderer.device, sizeof(UniformBuffer), 1, vk::BufferUsageFlagBits::eUniformBuffer,
@@ -94,8 +98,8 @@ void SimpleRenderSystem::create_descriptors() {
                                 .build();
 
     descriptor_sets.clear();
-    descriptor_sets.resize(renderer.swap_chain->image_count());
-    for (std::size_t i = 0; i < renderer.swap_chain->image_count(); i++) {
+    descriptor_sets.resize(SwapChain::MAX_FRAMES_IN_FLIGHT);
+    for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
         descriptor_sets[i] =
             DescriptorWriter(renderer.device, *descriptor_set_layout, *renderer.descriptor_pool)
                 .write_buffer(0, uniform_buffers[i].descriptor_info())

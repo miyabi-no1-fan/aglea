@@ -49,8 +49,7 @@ void Renderer::create_swap_chain() {
 
     std::unique_ptr<SwapChain> old_swap_chain = std::move(swap_chain);
     swap_chain = std::make_unique<SwapChain>(device, extent, old_swap_chain.get());
-    if (old_swap_chain && (!old_swap_chain->cmpeq_swap_formats(*swap_chain) ||
-                           old_swap_chain->image_count() != swap_chain->image_count())) {
+    if (old_swap_chain && !old_swap_chain->cmpeq_swap_formats(*swap_chain)) {
         create_descriptor_pool();
         create_command_buffers();
         for (auto* render_system : render_systems) {
@@ -65,7 +64,7 @@ void Renderer::create_descriptor_pool() {
 }
 
 void Renderer::create_command_buffers() {
-    command_buffers.resize(swap_chain->image_count());
+    command_buffers.resize(SwapChain::MAX_FRAMES_IN_FLIGHT);
     auto cmd = device.create_command_buffers(command_buffers.size());
     for (std::size_t i = 0; i < command_buffers.size(); i++) {
         command_buffers[i].first = false;
@@ -91,7 +90,8 @@ std::uint32_t Renderer::acquire_next_frame() {
 
 void Renderer::submit_frame(std::uint32_t i) {
     try {
-        auto res = swap_chain->submit_command_buffer(command_buffers[i].second, i);
+        auto frame_index = swap_chain->current_frame_index();
+        auto res = swap_chain->submit_command_buffer(command_buffers[frame_index].second, i);
         if (res == vk::Result::eSuboptimalKHR || window.was_window_resized()) {
             window.reset_window_resized_flag();
             create_swap_chain();
@@ -104,14 +104,16 @@ void Renderer::submit_frame(std::uint32_t i) {
     }
 }
 
-void Renderer::record_command_buffer(std::uint32_t i) {
-    command_buffers[i].first = false;  // disable pre-record command buffers
-    if (!command_buffers[i].first) {
-        auto& cmd = command_buffers[i].second;
+void Renderer::record_command_buffer(std::uint32_t image_index) {
+    auto frame_index = swap_chain->current_frame_index();
+
+    command_buffers[frame_index].first = false;  // disable pre-record command buffers
+    if (!command_buffers[frame_index].first) {
+        auto& cmd = command_buffers[frame_index].second;
         cmd->begin(vk::CommandBufferBeginInfo());
 
         for (auto* render_system : render_systems) {
-            render_system->pre(cmd, i);
+            render_system->pre(cmd);
         }
 
         vk::ClearValue clear_values[2];
@@ -120,19 +122,19 @@ void Renderer::record_command_buffer(std::uint32_t i) {
 
         cmd->beginRenderPass(
             vk::RenderPassBeginInfo(
-                *swap_chain->get_render_pass(), *swap_chain->get_frame_buffer(i),
+                *swap_chain->get_render_pass(), *swap_chain->get_frame_buffer(image_index),
                 vk::Rect2D({ 0, 0 }, swap_chain->get_swap_chain_extent()), clear_values),
             vk::SubpassContents::eInline);
 
         letterbox(cmd);
 
         for (auto* render_system : render_systems) {
-            render_system->draw(cmd, i);
+            render_system->draw(cmd);
         }
 
         cmd->endRenderPass();
         cmd->end();
-        command_buffers[i].first = true;
+        command_buffers[frame_index].first = true;
     }
 }
 

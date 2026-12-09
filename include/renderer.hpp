@@ -51,8 +51,8 @@ class Renderer {
     Renderer& operator=(Renderer&&) = delete;
 
     std::uint32_t acquire_next_frame();
-    void record_command_buffer(std::uint32_t i);
-    void submit_frame(std::uint32_t i);
+    void record_command_buffer(std::uint32_t image_index);
+    void submit_frame(std::uint32_t image_index);
 
    private:
     // disabled feature

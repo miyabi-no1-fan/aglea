@@ -16,7 +16,6 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 #pragma once
-#include <cstdint>
 #include <vulkan/vulkan.hpp>
 
 namespace aglea {
@@ -27,14 +26,13 @@ class RenderSystem {
     virtual ~RenderSystem() = default;
 
     // only call when device is idle
-    // must Renderer::invalidate_command_buffers() after init()
     virtual void init() = 0;
 
     // before begin renderpass
-    virtual void pre(const vk::UniqueCommandBuffer& cmd, std::uint32_t i) = 0;
+    virtual void pre(const vk::UniqueCommandBuffer& cmd) = 0;
 
     // after begin renderpass
-    virtual void draw(const vk::UniqueCommandBuffer& cmd, std::uint32_t i) = 0;
+    virtual void draw(const vk::UniqueCommandBuffer& cmd) = 0;
 
     RenderSystem(const RenderSystem&) = delete;
     RenderSystem& operator=(const RenderSystem&) = delete;

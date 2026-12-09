@@ -16,7 +16,6 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 #pragma once
-#include <cstdint>
 #include <memory>
 #include <vector>
 #include <vulkan/vulkan.hpp>
@@ -56,15 +55,15 @@ class SimpleRenderSystem : public RenderSystem {
     UniformBuffer ubo;
 
    public:
-    // remember to call renderer.invalidate_command_buffers()
     SimpleRenderSystemObject::Map objects;
 
     SimpleRenderSystem(Renderer& renderer) : renderer(renderer) {}
 
     void init() override;
-    void pre(const vk::UniqueCommandBuffer& cmd, std::uint32_t i) override;
-    void draw(const vk::UniqueCommandBuffer& cmd, std::uint32_t i) override;
-    void update(std::uint32_t i);
+    void pre(const vk::UniqueCommandBuffer& cmd) override;
+    void draw(const vk::UniqueCommandBuffer& cmd) override;
+
+    void update();
 
     GraphicsPipelineConfigInfo& get_pipeline_config() { return pipeline_config; }
 
