@@ -108,9 +108,13 @@ void SimpleRenderSystem::create_descriptors() {
 }
 
 void SimpleRenderSystem::create_pipeline() {
+    vk::PushConstantRange push_constant_range(vk::ShaderStageFlagBits::eAllGraphics, 0,
+                                              sizeof(PushConstant));
+
     pipeline_layout =
         renderer.device.logical_device->createPipelineLayoutUnique(vk::PipelineLayoutCreateInfo(
-            vk::PipelineLayoutCreateFlags(), *descriptor_set_layout->get_descriptor_set_layout()));
+            vk::PipelineLayoutCreateFlags(), *descriptor_set_layout->get_descriptor_set_layout(),
+            push_constant_range));
 
     pipeline = std::make_unique<GraphicsPipeline>(
         renderer.device, pipeline_layout, renderer.swap_chain->get_render_pass(), 0,
