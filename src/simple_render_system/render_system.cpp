@@ -79,8 +79,7 @@ void SimpleRenderSystem::create_uniform_buffers() {
             vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent |
                 vk::MemoryPropertyFlagBits::eHostCached);
         uniform_buffer.map();
-        auto* v = static_cast<UniformBuffer*>(uniform_buffer.get_mapped_memory());
-        *v = ubo;
+        *static_cast<UniformBuffer*>(uniform_buffer.get_mapped_memory()) = ubo;
     }
 }
 
