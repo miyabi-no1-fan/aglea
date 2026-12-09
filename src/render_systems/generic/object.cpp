@@ -15,14 +15,18 @@
     You should have received a copy of the GNU General Public License
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
+#include "render_systems/generic/object.hpp"
+
 #include <vulkan/vulkan.hpp>
 
 #include "matrix.hpp"
-#include "render_systems/generic/render_system.hpp"
 
 namespace aglea {
 
-void RenderSystemGeneric::Object::draw(const vk::UniqueCommandBuffer& cmd) {
+static RenderSystemGenericObject::Id global_id = 0;
+RenderSystemGenericObject::RenderSystemGenericObject() { id = ++global_id; }
+
+void RenderSystemGenericObject::draw(const vk::UniqueCommandBuffer& cmd) {
     model->bind(cmd);
     model->draw(cmd);
 }
@@ -30,7 +34,7 @@ void RenderSystemGeneric::Object::draw(const vk::UniqueCommandBuffer& cmd) {
 // Matrix corrsponds to Offset * Ry * Rx * Rz * Scalar
 // Rotations correspond to Tait-bryan angles of Y(1), X(2), Z(3)
 // https://en.wikipedia.org/wiki/Euler_angles#Rotation_matrix
-mat4x4 RenderSystemGeneric::Object::model_matrix() {
+mat4x4 RenderSystemGenericObject::model_matrix() {
     const float c3 = cos(rotation[2]);
     const float s3 = sin(rotation[2]);
     const float c2 = cos(rotation[0]);
@@ -62,7 +66,7 @@ mat4x4 RenderSystemGeneric::Object::model_matrix() {
 // Matrix corrsponds to Offset * Ry * Rx * Rz * Scalar
 // Rotations correspond to Tait-bryan angles of Y(1), X(2), Z(3)
 // https://en.wikipedia.org/wiki/Euler_angles#Rotation_matrix
-mat4x4 RenderSystemGeneric::Object::normal_matrix() {
+mat4x4 RenderSystemGenericObject::normal_matrix() {
     const float c3 = cos(rotation[2]);
     const float s3 = sin(rotation[2]);
     const float c2 = cos(rotation[0]);

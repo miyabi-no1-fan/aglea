@@ -18,16 +18,15 @@
 #pragma once
 #include <cstdint>
 #include <memory>
-#include <unordered_map>
 #include <vector>
 #include <vulkan/vulkan.hpp>
 
 #include "buffer.hpp"
 #include "descriptors.hpp"
 #include "matrix.hpp"
-#include "model.hpp"
 #include "pipeline.hpp"
 #include "render_system.hpp"
+#include "render_systems/generic/object.hpp"
 #include "renderer.hpp"
 
 namespace aglea {
@@ -56,45 +55,9 @@ class RenderSystemGeneric : RenderSystem {
 
     UniformBuffer ubo;
 
-    class Object {
-       public:
-        using Id = std::uint64_t;
-        using Map = std::unordered_map<Id, std::unique_ptr<Object>>;
-
-        Object() {
-            static Id id = 0;
-            this->id = ++id;
-        }
-
-        Id get_id() const { return this->id; }
-
-        ~Object() = default;
-
-        Object(const Object&) = delete;
-        Object& operator=(const Object&) = delete;
-        Object(Object&&) = default;
-        Object& operator=(Object&&) = default;
-
-        std::shared_ptr<Model> model;
-        vec3 rotation;
-        vec3 translation;
-        vec3 scale = { 1.f, 1.f, 1.f };
-
-        mat4x4 model_matrix();
-        mat4x4 normal_matrix();
-        void draw(const vk::UniqueCommandBuffer& cmd);
-
-       private:
-        Id id;
-    };
-
-    Object::Map objects;
-
    public:
-    Object::Map& get_objects_map() {
-        renderer.invalidate_command_buffers();
-        return objects;
-    }
+    // remember to call renderer.invalidate_command_buffers()
+    RenderSystemGenericObject::Map objects;
 
     RenderSystemGeneric(Renderer& renderer) : renderer(renderer) {}
 
