@@ -21,6 +21,8 @@
 #include <vector>
 #include <vulkan/vulkan.hpp>
 
+#include "model.hpp"
+
 namespace aglea {
 
 void GraphicsPipeline::bind(const vk::UniqueCommandBuffer& command_buffer) {
@@ -46,7 +48,11 @@ GraphicsPipeline::GraphicsPipeline(const Device& device,
     shader_stages[1] = vk::PipelineShaderStageCreateInfo({}, vk::ShaderStageFlagBits::eFragment,
                                                          *fragment_shader_module, "main");
 
-    vk::PipelineVertexInputStateCreateInfo vertex_input_info{};
+    auto binding_descriptions = Model::Vertex::get_binding_descriptions();
+    auto attribute_descriptions = Model::Vertex::get_attribute_descriptions();
+
+    vk::PipelineVertexInputStateCreateInfo vertex_input_info({}, binding_descriptions,
+                                                             attribute_descriptions);
 
     vk::GraphicsPipelineCreateInfo create_info(
         {}, shader_stages, &vertex_input_info, &config.input_assembly, nullptr, &config.viewport,
