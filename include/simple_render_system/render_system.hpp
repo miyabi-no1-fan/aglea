@@ -64,6 +64,7 @@ class SimpleRenderSystem : RenderSystem {
     void init() override;
     void pre(const vk::UniqueCommandBuffer& cmd, std::uint32_t i) override;
     void draw(const vk::UniqueCommandBuffer& cmd, std::uint32_t i) override;
+    void update(std::uint32_t i);
 
     GraphicsPipelineConfigInfo& get_pipeline_config() { return pipeline_config; }
 

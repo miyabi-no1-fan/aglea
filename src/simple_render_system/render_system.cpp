@@ -70,6 +70,10 @@ void SimpleRenderSystem::draw(const vk::UniqueCommandBuffer& cmd, std::uint32_t 
     }
 }
 
+void SimpleRenderSystem::update(std::uint32_t i) {
+    *static_cast<UniformBuffer*>(uniform_buffers[i].get_mapped_memory()) = ubo;
+}
+
 void SimpleRenderSystem::create_uniform_buffers() {
     uniform_buffers.clear();
     uniform_buffers.resize(renderer.swap_chain->image_count());
