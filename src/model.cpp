@@ -77,12 +77,12 @@ void Model::create_index_buffers(const std::vector<std::uint32_t>& indices) {
         }));
 }
 
-void Model::draw(const vk::UniqueCommandBuffer& cmd) {
+void Model::draw(const vk::UniqueCommandBuffer& cmd) const {
     if (index_buffer) cmd->drawIndexed(index_buffer->get_instance_count(), 1, 0, 0, 0);
     else cmd->draw(vertex_buffer.get_instance_count(), 1, 0, 0);
 }
 
-void Model::bind(const vk::UniqueCommandBuffer& cmd) {
+void Model::bind(const vk::UniqueCommandBuffer& cmd) const {
     cmd->bindVertexBuffers(0, *vertex_buffer.get_buffer(), { 0 });
     if (index_buffer) cmd->bindIndexBuffer(*index_buffer->get_buffer(), 0, vk::IndexType::eUint32);
 }

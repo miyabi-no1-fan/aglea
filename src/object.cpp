@@ -34,7 +34,7 @@ void Object::draw(const vk::UniqueCommandBuffer& cmd) {
 // Matrix corrsponds to Offset * Ry * Rx * Rz * Scalar
 // Rotations correspond to Tait-bryan angles of Y(1), X(2), Z(3)
 // https://en.wikipedia.org/wiki/Euler_angles#Rotation_matrix
-mat4x4 Object::model_matrix() {
+mat4x4 Object::model_matrix() const {
     const float c3 = cos(rotation[2]);
     const float s3 = sin(rotation[2]);
     const float c2 = cos(rotation[0]);
@@ -66,7 +66,7 @@ mat4x4 Object::model_matrix() {
 // Matrix corrsponds to Offset * Ry * Rx * Rz * Scalar
 // Rotations correspond to Tait-bryan angles of Y(1), X(2), Z(3)
 // https://en.wikipedia.org/wiki/Euler_angles#Rotation_matrix
-mat4x4 Object::normal_matrix() {
+mat4x4 Object::normal_matrix() const {
     const float c3 = cos(rotation[2]);
     const float s3 = sin(rotation[2]);
     const float c2 = cos(rotation[0]);

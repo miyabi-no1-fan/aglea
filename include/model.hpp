@@ -62,8 +62,8 @@ class Model {
 
     static std::shared_ptr<Model> create_model_from_file(Device& device, std::istream& obj_file);
 
-    void bind(const vk::UniqueCommandBuffer& cmd);
-    void draw(const vk::UniqueCommandBuffer& cmd);
+    void bind(const vk::UniqueCommandBuffer& cmd) const;
+    void draw(const vk::UniqueCommandBuffer& cmd) const;
 
    private:
     void create_vertex_buffers(const std::vector<Vertex>& vertices);
