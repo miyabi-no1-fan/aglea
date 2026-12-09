@@ -114,21 +114,8 @@ class mat {
     constexpr mat& operator/=(const T& scalar) { return for_each([&scalar](T& v, std::size_t, std::size_t) { v /= scalar; }); }
     friend constexpr mat operator*(const T& scalar, const mat& self) { return self * scalar; }
     constexpr mat operator-() const { mat v; v.for_each([this](auto&& elm, std::size_t i, std::size_t j) {elm = -(*this)[i, j];}); return v; }
+    constexpr auto operator<=>(const mat& other) const noexcept = default;
     // clang-format on
-
-    constexpr bool operator<(const mat& other) const {
-        for (std::size_t i = 0; i < M; i++)
-            for (std::size_t j = 0; j < N; j++)
-                if ((*this)[i, j] < other[i, j]) return true;
-        return false;
-    }
-
-    constexpr bool operator==(const mat& other) const {
-        for (std::size_t i = 0; i < M; i++)
-            for (std::size_t j = 0; j < N; j++)
-                if ((*this)[i, j] != other[i, j]) return false;
-        return true;
-    }
 
    private:
     constexpr bool is_zero(const T& x) const {
@@ -510,7 +497,7 @@ class vec {
     constexpr vec& operator*=(const T& scalar) { data *= scalar; return *this; }
     constexpr vec& operator/=(const T& scalar) { data /= scalar; return *this; }
     constexpr bool operator==(const vec& o) const { return data == o.data; }
-    constexpr bool operator<(const vec& o) const { return data < o.data; }
+    constexpr auto operator<=>(const vec& o) const noexcept = default;
     friend constexpr vec operator*(const T& scalar, const vec& self) { return vec(self * scalar); }
     // clang-format on
     constexpr vec operator-() const {
