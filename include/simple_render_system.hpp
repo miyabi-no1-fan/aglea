@@ -53,19 +53,18 @@ class SimpleRenderSystem : public RenderSystem {
     };
 
     UniformBuffer ubo;
+    const Object::Map* objects;
 
    public:
-    Object::Map objects;
-
     SimpleRenderSystem(Renderer& renderer) : renderer(renderer) {}
 
     void init() override;
     void pre(const vk::UniqueCommandBuffer& cmd) override;
     void draw(const vk::UniqueCommandBuffer& cmd) override;
 
-    void update();
-
     GraphicsPipelineConfigInfo& get_pipeline_config() { return pipeline_config; }
+
+    void set_objects(const Object::Map* objects) { this->objects = objects; }
 
     void set_projection_view(mat4x4 projection_view) { ubo.projection_view = projection_view; }
     void set_light_position(vec3 light_position) { ubo.light_position = light_position; }

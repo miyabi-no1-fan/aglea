@@ -24,6 +24,7 @@
 #include <vulkan/vulkan.hpp>
 
 #include "buffer.hpp"
+#include "object.hpp"
 #include "swap_chain.hpp"
 
 namespace aglea {
@@ -50,15 +51,20 @@ void SimpleRenderSystem::init() {
     create_pipeline();
 }
 
-void SimpleRenderSystem::pre(const vk::UniqueCommandBuffer&) {}
+void SimpleRenderSystem::pre(const vk::UniqueCommandBuffer&) {
+    auto frame_index = renderer.swap_chain->current_frame_index();
+    *static_cast<UniformBuffer*>(uniform_buffers[frame_index].get_mapped_memory()) = ubo;
+}
 
 void SimpleRenderSystem::draw(const vk::UniqueCommandBuffer& cmd) {
     auto frame_index = renderer.swap_chain->current_frame_index();
 
+    if (!objects || objects->empty()) return;
+
     pipeline->bind(cmd);
     cmd->bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline_layout, 0,
                             *descriptor_sets[frame_index], {});
-    for (auto&& kv : objects) {
+    for (auto&& kv : *objects) {
         auto&& obj = kv.second;
 
         PushConstant push_constant{
@@ -71,11 +77,6 @@ void SimpleRenderSystem::draw(const vk::UniqueCommandBuffer& cmd) {
 
         obj->draw(cmd);
     }
-}
-
-void SimpleRenderSystem::update() {
-    auto frame_index = renderer.swap_chain->current_frame_index();
-    *static_cast<UniformBuffer*>(uniform_buffers[frame_index].get_mapped_memory()) = ubo;
 }
 
 void SimpleRenderSystem::create_uniform_buffers() {

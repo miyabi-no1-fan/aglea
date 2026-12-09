@@ -55,7 +55,6 @@ void Game::play() {
 
         // render
         auto image_index = renderer.acquire_next_frame();
-        simple_render_system.update();
         renderer.record_command_buffer(image_index);
         renderer.submit_frame(image_index);
     }
@@ -74,21 +73,22 @@ void Game::load_objects() {
         auto obj = std::make_unique<Object>();
         obj->model = smooth_vase_model;
         obj->translation = { 1.f, .0f, .0f };
-        simple_render_system.objects[obj->get_id()] = std::move(obj);
+        objects[obj->get_id()] = std::move(obj);
     }
     {
         auto obj = std::make_unique<Object>();
         obj->model = smooth_vase_model;
         obj->translation = { -1.f, .0f, .0f };
-        simple_render_system.objects[obj->get_id()] = std::move(obj);
+        objects[obj->get_id()] = std::move(obj);
     }
     {
         auto obj = std::make_unique<Object>();
         obj->model = floor_model;
         obj->translation = { .0f, .0f, .0f };
         obj->scale = { 5.f, 5.f, 5.f };
-        simple_render_system.objects[obj->get_id()] = std::move(obj);
+        objects[obj->get_id()] = std::move(obj);
     }
+    simple_render_system.set_objects(&objects);
 }
 
 void Game::clock_start() { previous_time_point = std::chrono::steady_clock::now(); }

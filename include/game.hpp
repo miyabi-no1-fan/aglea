@@ -40,6 +40,7 @@ class Game {
     Window window;
     Renderer renderer;
     SimpleRenderSystem simple_render_system;
+    Object::Map objects;
     Object user;
     Camera camera;
     Controller controller;
