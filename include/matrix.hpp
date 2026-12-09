@@ -22,7 +22,6 @@
 #include <cmath>
 #include <concepts>
 #include <cstddef>
-#include <cstdint>
 #include <cstdlib>
 #include <iterator>
 #include <limits>
@@ -30,7 +29,6 @@
 #include <ranges>
 #include <stdexcept>
 #include <tuple>
-#include <type_traits>
 #include <utility>
 
 namespace aglea {
@@ -41,7 +39,6 @@ class mat {
 
     // for floating-point
     static constexpr bool USE_APPROX_EQ = true;
-    static constexpr std::int64_t MAX_ULPS_DIFF = 1;
     static constexpr T ABSOLUTE_TOLERANCE = 4;
 
    public:
@@ -119,43 +116,21 @@ class mat {
     constexpr mat operator-() const { mat v; v.for_each([this](auto&& elm, std::size_t i, std::size_t j) {elm = -(*this)[i, j];}); return v; }
     // clang-format on
 
+    constexpr bool operator<(const mat& other) const {
+        for (std::size_t i = 0; i < M; i++)
+            for (std::size_t j = 0; j < N; j++)
+                if ((*this)[i, j] < other[i, j]) return true;
+        return false;
+    }
+
     constexpr bool operator==(const mat& other) const {
         for (std::size_t i = 0; i < M; i++)
             for (std::size_t j = 0; j < N; j++)
-                if (!this->cmpeq((*this)[i, j], other[i, j])) return false;
+                if ((*this)[i, j] != other[i, j]) return false;
         return true;
     }
 
    private:
-    constexpr bool cmpeq(const T& a, const T& b) const
-        requires(sizeof(T) == 1 || sizeof(T) == 2 || sizeof(T) == 4 || sizeof(T) == 8)
-    {
-        if (!USE_APPROX_EQ) return a == b;
-
-        // floating-point needs special treatment
-        if constexpr (std::floating_point<T>) {
-            // clang-format off
-            using S =
-                std::conditional_t<sizeof(T) == 1, std::int8_t,
-                std::conditional_t<sizeof(T) == 2, std::int16_t,
-                std::conditional_t<sizeof(T) == 4, std::int32_t,
-                std::conditional_t<sizeof(T) == 8, std::int64_t,
-                void>>>>;
-            // clang-format on
-
-            // https://randomascii.wordpress.com/2012/02/25/comparing-floating-point-numbers-2012-edition
-            if (std::signbit(a) != std::signbit(b)) {
-                return (a == b);
-            }
-            using std::abs;
-            std::int64_t ulpsDiff =
-                abs(*reinterpret_cast<const S*>(&a) - *reinterpret_cast<const S*>(&b));
-            return ulpsDiff <= MAX_ULPS_DIFF;
-        } else {
-            return a == b;
-        }
-    }
-
     constexpr bool is_zero(const T& x) const {
         if (!USE_APPROX_EQ) return x == T{};
 
@@ -408,15 +383,6 @@ class mat {
         return rank != std::min(M, N);
     }
 
-    constexpr bool is_symmetric() const
-        requires(M == N)
-    {
-        for (std::size_t i = 0; i < M; i++)
-            for (std::size_t j = i + 1; j < N; j++)
-                if (!this->cmpeq((*this)[i, j], (*this)[j, i])) return false;
-        return true;
-    }
-
     constexpr std::array<T, std::min(M, N)> diagonal() const {
         auto res = std::array<T, std::min(M, N)>();
         for (std::size_t i = 0; i < std::min(M, N); i++) res[i] = (*this)[i, i];
@@ -490,25 +456,6 @@ class mat {
     constexpr const std::array<T, M * N>& as_flat_array() const {
         return *reinterpret_cast<const std::array<T, M * N>*>(this);
     }
-
-    // // for floating-point, approx_equal will be used, you can enable it with this, the default is
-    // enable constexpr void enable_approx_equal(this mat& self) { self.USE_APPROX_EQ = true; }
-    // // for floating-point, approx_equal will be used, you can disable it with this, the default
-    // is enable constexpr void disable_approx_equal(this mat& self) { self.USE_APPROX_EQ = true; }
-
-    // // cursed stuff for floating-point, default is 1
-    // // only used when comparing between 2 floating-point value
-    // // see
-    // https://randomascii.wordpress.com/2012/02/25/comparing-floating-point-numbers-2012-edition
-    // constexpr void set_max_ulps_diff(this mat& self, std::int64_t v) { self.MAX_ULPS_DIFF = v; }
-
-    // // cursed stuff for floating-point, default is 4,
-    // // absolute tolerance is use when comparing a number against zero
-    // // also any result from a floaing-point subtract operations are truncate to zero if it's
-    // considered equal to zero through this method
-    // // This is ignored if approx equal is disabled, see disable_approx_equal
-    // constexpr void set_absolute_tolerance(this mat& self, const T& v) { self.ABSOLUTE_TOLERANCE =
-    // v; }
 };
 
 template <typename T, std::size_t M>
@@ -563,6 +510,7 @@ class vec {
     constexpr vec& operator*=(const T& scalar) { data *= scalar; return *this; }
     constexpr vec& operator/=(const T& scalar) { data /= scalar; return *this; }
     constexpr bool operator==(const vec& o) const { return data == o.data; }
+    constexpr bool operator<(const vec& o) const { return data < o.data; }
     friend constexpr vec operator*(const T& scalar, const vec& self) { return vec(self * scalar); }
     // clang-format on
     constexpr vec operator-() const {

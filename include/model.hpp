@@ -41,6 +41,16 @@ class Model {
 
         static std::vector<vk::VertexInputBindingDescription> get_binding_descriptions();
         static std::vector<vk::VertexInputAttributeDescription> get_attribute_descriptions();
+
+        constexpr bool operator==(const Vertex& o) const {
+            return position == o.position && color == o.color && normal == o.normal &&
+                   texcoord == o.texcoord;
+        }
+
+        constexpr bool operator<(const Vertex& o) const {
+            return position < o.position || color < o.color || normal < o.normal ||
+                   texcoord < o.texcoord;
+        }
     };
 
     struct Builder {
