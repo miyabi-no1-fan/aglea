@@ -1,0 +1,116 @@
+/*
+    snake_game
+    Copyright (C) 2026  miyabi-no1-fan
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+#include "render_systems/generic/render_system.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <span>
+#include <vulkan/vulkan.hpp>
+
+#include "buffer.hpp"
+
+namespace aglea {
+
+static constexpr std::uint8_t vertex_shader[] = {
+#embed "../../shaders/dist/generic/shader.vert.spv"
+};
+static constexpr std::uint8_t fragment_shader[] = {
+#embed "../../shaders/dist/generic/shader.frag.spv"
+};
+static_assert(sizeof(vertex_shader) % sizeof(std::uint32_t) == 0);
+static_assert(sizeof(fragment_shader) % sizeof(std::uint32_t) == 0);
+
+struct PushConstant {
+    mat4x4 model_matrix;
+    mat4x4 normal_matrix;
+};
+static_assert(sizeof(PushConstant) <= 128,
+              "The Vulkan spec only guaranteed 128 bytes of push constant");
+
+void RenderSystemGeneric::init() {
+    create_uniform_buffers();
+    create_descriptors();
+    create_pipeline();
+}
+
+void RenderSystemGeneric::pre(const vk::UniqueCommandBuffer&, std::uint32_t) {}
+
+void RenderSystemGeneric::draw(const vk::UniqueCommandBuffer& cmd, std::uint32_t i) {
+    pipeline->bind(cmd);
+    cmd->bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline_layout, 0,
+                            *descriptor_sets[i], {});
+    for (auto&& kv : objects) {
+        auto&& obj = kv.second;
+
+        PushConstant push_constant{
+            .model_matrix = obj->model_matrix(),
+            .normal_matrix = obj->normal_matrix(),
+        };
+
+        cmd->pushConstants(*pipeline_layout, vk::ShaderStageFlagBits::eAllGraphics, 0,
+                           sizeof(push_constant), &push_constant);
+
+        obj->draw(cmd);
+    }
+}
+
+void RenderSystemGeneric::create_uniform_buffers() {
+    uniform_buffers.clear();
+    uniform_buffers.resize(renderer.swap_chain->image_count());
+    for (auto&& uniform_buffer : uniform_buffers) {
+        uniform_buffer = std::make_unique<Buffer>(
+            renderer.ctx, sizeof(UniformBuffer), 1, vk::BufferUsageFlagBits::eUniformBuffer,
+            vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent |
+                vk::MemoryPropertyFlagBits::eHostCached);
+        uniform_buffer->map();
+        auto* v = static_cast<UniformBuffer*>(uniform_buffer->get_mapped_memory());
+        *v = ubo;
+    }
+}
+
+void RenderSystemGeneric::create_descriptors() {
+    descriptor_set_layout = DescriptorSetLayout::Builder(renderer.ctx)
+                                .add_binding(0, vk::DescriptorType::eUniformBuffer,
+                                             vk::ShaderStageFlagBits::eAllGraphics)
+                                .build();
+
+    descriptor_sets.clear();
+    descriptor_sets.resize(renderer.swap_chain->image_count());
+    for (std::size_t i = 0; i < renderer.swap_chain->image_count(); i++) {
+        descriptor_sets[i] =
+            DescriptorWriter(renderer.ctx, *descriptor_set_layout, *renderer.descriptor_pool)
+                .write_buffer(0, uniform_buffers[i]->descriptor_info())
+                .build();
+    }
+}
+
+void RenderSystemGeneric::create_pipeline() {
+    pipeline_layout = renderer.ctx.device->createPipelineLayoutUnique(vk::PipelineLayoutCreateInfo(
+        vk::PipelineLayoutCreateFlags(), *descriptor_set_layout->get_descriptor_set_layout()));
+
+    pipeline = std::make_unique<GraphicsPipeline>(
+        renderer.ctx, pipeline_layout, renderer.swap_chain->get_render_pass(), 0,
+        std::span<const std::uint32_t>(reinterpret_cast<const std::uint32_t*>(vertex_shader),
+                                       sizeof(vertex_shader) / sizeof(std::uint32_t)),
+        std::span<const std::uint32_t>(reinterpret_cast<const std::uint32_t*>(fragment_shader),
+                                       sizeof(fragment_shader) / sizeof(std::uint32_t)),
+        pipeline_config);
+}
+
+}  // namespace aglea
