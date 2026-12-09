@@ -16,9 +16,16 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 #pragma once
+#include <chrono>
 #include <cstddef>
+#include <memory>
 
+#include "camera.hpp"
+#include "controller.hpp"
+#include "model.hpp"
+#include "object.hpp"
 #include "renderer.hpp"
+#include "simple_render_system.hpp"
 #include "window.hpp"
 
 namespace aglea {
@@ -32,11 +39,30 @@ static constexpr const char* GAME_NAME = "snake_game";
 class Game {
     Window window;
     Renderer renderer;
+    SimpleRenderSystem simple_render_system;
+    Object user;
+    Camera camera;
+    Controller controller;
+
+    // clock
+    std::chrono::time_point<std::chrono::steady_clock> previous_time_point;
+
+    std::shared_ptr<Model> smooth_vase_model;
+    std::shared_ptr<Model> floor_model;
 
    public:
     Game();
     ~Game() { renderer.device.logical_device->waitIdle(); }
     void play();
+
+   private:
+    void load_render_systems();
+    void load_models();
+    void load_objects();
+
+    // return dt
+    float clock_step();
+    void clock_start();
 };
 
 }  // namespace aglea
