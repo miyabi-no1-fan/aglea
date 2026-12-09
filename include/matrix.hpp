@@ -542,42 +542,41 @@ class vec {
         return sum;
     }
 
-    template <typename R = T>
-    constexpr R dot(const vec& o) const {
+    template <typename R = T, typename Tx = T, typename Ty = T>
+    static constexpr R dot(const vec<Tx, M>& x, const vec<Ty, M>& y) {
         R dot{};
-        for (std::size_t i = 0; i < M; i++)
-            dot += static_cast<R>((*this)[i]) * static_cast<R>(o[i]);
+        for (std::size_t i = 0; i < M; i++) dot += static_cast<R>(x[i]) * static_cast<R>(y[i]);
         return dot;
     }
 
-    template <typename R = T>
-    constexpr R cross(const vec& o) const
+    template <typename R = T, typename Tx = T, typename Ty = T>
+    static constexpr R cross(const vec<Tx, M>& x, const vec<Ty, M>& y)
         requires(M == 2)
     {
-        mat<R, M, 2> x = {
-            { static_cast<R>((*this)[0]), static_cast<R>((*this)[1]) },
-            { static_cast<R>(o[0]), static_cast<R>(o[1]) },
-        };
-        return x.determinant();
+        return mat<R, M, 2>{
+            { static_cast<R>(x[0]), static_cast<R>(x[1]) },
+            { static_cast<R>(y[0]), static_cast<R>(y[1]) },
+        }
+            .determinant();
     }
 
-    template <typename R = T>
-    constexpr vec<R, M> cross(const vec& o) const
+    template <typename R = T, typename Tx = T, typename Ty = T>
+    static constexpr vec<R, M> cross(const vec<Tx, M>& x, const vec<Ty, M>& y)
         requires(M == 3)
     {
         mat<R, 2, 2> i = {
-            { static_cast<R>((*this)[1]), static_cast<R>((*this)[2]) },
-            { static_cast<R>(o[1]), static_cast<R>(o[2]) },
+            { static_cast<R>(x[1]), static_cast<R>(x[2]) },
+            { static_cast<R>(y[1]), static_cast<R>(y[2]) },
         };
 
         mat<R, 2, 2> j = {
-            { static_cast<R>((*this)[0]), static_cast<R>((*this)[2]) },
-            { static_cast<R>(o[0]), static_cast<R>(o[2]) },
+            { static_cast<R>(x[0]), static_cast<R>(x[2]) },
+            { static_cast<R>(y[0]), static_cast<R>(y[2]) },
         };
 
         mat<R, 2, 2> k = {
-            { static_cast<R>((*this)[0]), static_cast<R>((*this)[1]) },
-            { static_cast<R>(o[0]), static_cast<R>(o[1]) },
+            { static_cast<R>(x[0]), static_cast<R>(x[1]) },
+            { static_cast<R>(y[0]), static_cast<R>(y[1]) },
         };
 
         return { i.determinant(), -j.determinant(), k.determinant() };
