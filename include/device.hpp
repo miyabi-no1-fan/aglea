@@ -1,5 +1,5 @@
 /*
-    snake_game
+    aglea
     Copyright (C) 2026  miyabi-no1-fan
 
     This program is free software: you can redistribute it and/or modify
