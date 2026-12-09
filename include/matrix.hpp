@@ -542,6 +542,8 @@ class vec {
         return sum;
     }
 
+    static constexpr vec normalize(const vec& self) { return self / self.length(); }
+
     template <typename R = T, typename Tx = T, typename Ty = T>
     static constexpr R dot(const vec<Tx, M>& x, const vec<Ty, M>& y) {
         R dot{};
