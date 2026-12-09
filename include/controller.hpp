@@ -17,7 +17,7 @@
 */
 #pragma once
 
-#include "simple_render_system/object.hpp"
+#include "object.hpp"
 #include "window.hpp"
 
 namespace aglea {
@@ -30,7 +30,7 @@ class Controller {
     float cursor_speed = 1.0f;
 
    public:
-    void handle_user_movement_input(const Window& window, float dt, SimpleRenderSystemObject& user);
+    void handle_user_movement_input(const Window& window, float dt, Object& user);
 };
 
 }  // namespace aglea

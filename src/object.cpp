@@ -15,7 +15,7 @@
     You should have received a copy of the GNU General Public License
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
-#include "simple_render_system/object.hpp"
+#include "object.hpp"
 
 #include <vulkan/vulkan.hpp>
 
@@ -23,10 +23,10 @@
 
 namespace aglea {
 
-static SimpleRenderSystemObject::Id global_id = 0;
-SimpleRenderSystemObject::SimpleRenderSystemObject() { id = ++global_id; }
+static Object::Id global_id = 0;
+Object::Object() { id = ++global_id; }
 
-void SimpleRenderSystemObject::draw(const vk::UniqueCommandBuffer& cmd) {
+void Object::draw(const vk::UniqueCommandBuffer& cmd) {
     model->bind(cmd);
     model->draw(cmd);
 }
@@ -34,7 +34,7 @@ void SimpleRenderSystemObject::draw(const vk::UniqueCommandBuffer& cmd) {
 // Matrix corrsponds to Offset * Ry * Rx * Rz * Scalar
 // Rotations correspond to Tait-bryan angles of Y(1), X(2), Z(3)
 // https://en.wikipedia.org/wiki/Euler_angles#Rotation_matrix
-mat4x4 SimpleRenderSystemObject::model_matrix() {
+mat4x4 Object::model_matrix() {
     const float c3 = cos(rotation[2]);
     const float s3 = sin(rotation[2]);
     const float c2 = cos(rotation[0]);
@@ -66,7 +66,7 @@ mat4x4 SimpleRenderSystemObject::model_matrix() {
 // Matrix corrsponds to Offset * Ry * Rx * Rz * Scalar
 // Rotations correspond to Tait-bryan angles of Y(1), X(2), Z(3)
 // https://en.wikipedia.org/wiki/Euler_angles#Rotation_matrix
-mat4x4 SimpleRenderSystemObject::normal_matrix() {
+mat4x4 Object::normal_matrix() {
     const float c3 = cos(rotation[2]);
     const float s3 = sin(rotation[2]);
     const float c2 = cos(rotation[0]);

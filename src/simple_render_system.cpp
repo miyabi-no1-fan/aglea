@@ -15,7 +15,7 @@
     You should have received a copy of the GNU General Public License
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
-#include "simple_render_system/render_system.hpp"
+#include "simple_render_system.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -29,10 +29,10 @@
 namespace aglea {
 
 static constexpr std::uint8_t vertex_shader[] = {
-#embed "../../shaders/dist/generic/shader.vert.spv"
+#embed "../../shaders/dist/shader.vert.spv"
 };
 static constexpr std::uint8_t fragment_shader[] = {
-#embed "../../shaders/dist/generic/shader.frag.spv"
+#embed "../../shaders/dist/shader.frag.spv"
 };
 static_assert(sizeof(vertex_shader) % sizeof(std::uint32_t) == 0);
 static_assert(sizeof(fragment_shader) % sizeof(std::uint32_t) == 0);

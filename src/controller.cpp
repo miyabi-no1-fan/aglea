@@ -22,13 +22,12 @@
 #include <numbers>
 
 #include "matrix.hpp"
-#include "simple_render_system/object.hpp"
+#include "object.hpp"
 #include "window.hpp"
 
 namespace aglea {
 
-void Controller::handle_user_movement_input(const Window& window, float dt,
-                                            SimpleRenderSystemObject& user) {
+void Controller::handle_user_movement_input(const Window& window, float dt, Object& user) {
     double xpos{}, ypos{};
     glfwGetCursorPos(window.get_window(), &xpos, &ypos);
 

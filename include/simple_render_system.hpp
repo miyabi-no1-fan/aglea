@@ -23,10 +23,10 @@
 #include "buffer.hpp"
 #include "descriptors.hpp"
 #include "matrix.hpp"
+#include "object.hpp"
 #include "pipeline.hpp"
 #include "render_system.hpp"
 #include "renderer.hpp"
-#include "simple_render_system/object.hpp"
 
 namespace aglea {
 
@@ -55,7 +55,7 @@ class SimpleRenderSystem : public RenderSystem {
     UniformBuffer ubo;
 
    public:
-    SimpleRenderSystemObject::Map objects;
+    Object::Map objects;
 
     SimpleRenderSystem(Renderer& renderer) : renderer(renderer) {}
 
