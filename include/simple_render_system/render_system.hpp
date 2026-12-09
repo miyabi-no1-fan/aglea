@@ -26,12 +26,12 @@
 #include "matrix.hpp"
 #include "pipeline.hpp"
 #include "render_system.hpp"
-#include "render_systems/generic/object.hpp"
 #include "renderer.hpp"
+#include "simple_render_system/object.hpp"
 
 namespace aglea {
 
-class RenderSystemGeneric : RenderSystem {
+class SimpleRenderSystem : RenderSystem {
     Renderer& renderer;
 
     std::unique_ptr<GraphicsPipeline> pipeline;
@@ -57,9 +57,9 @@ class RenderSystemGeneric : RenderSystem {
 
    public:
     // remember to call renderer.invalidate_command_buffers()
-    RenderSystemGenericObject::Map objects;
+    SimpleRenderSystemObject::Map objects;
 
-    RenderSystemGeneric(Renderer& renderer) : renderer(renderer) {}
+    SimpleRenderSystem(Renderer& renderer) : renderer(renderer) {}
 
     void init() override;
     void pre(const vk::UniqueCommandBuffer& cmd, std::uint32_t i) override;

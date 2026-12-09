@@ -15,7 +15,7 @@
     You should have received a copy of the GNU General Public License
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
-#include "render_systems/generic/render_system.hpp"
+#include "simple_render_system/render_system.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -43,15 +43,15 @@ struct PushConstant {
 static_assert(sizeof(PushConstant) <= 128,
               "The Vulkan spec only guaranteed 128 bytes of push constant");
 
-void RenderSystemGeneric::init() {
+void SimpleRenderSystem::init() {
     create_uniform_buffers();
     create_descriptors();
     create_pipeline();
 }
 
-void RenderSystemGeneric::pre(const vk::UniqueCommandBuffer&, std::uint32_t) {}
+void SimpleRenderSystem::pre(const vk::UniqueCommandBuffer&, std::uint32_t) {}
 
-void RenderSystemGeneric::draw(const vk::UniqueCommandBuffer& cmd, std::uint32_t i) {
+void SimpleRenderSystem::draw(const vk::UniqueCommandBuffer& cmd, std::uint32_t i) {
     pipeline->bind(cmd);
     cmd->bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline_layout, 0,
                             *descriptor_sets[i], {});
@@ -70,7 +70,7 @@ void RenderSystemGeneric::draw(const vk::UniqueCommandBuffer& cmd, std::uint32_t
     }
 }
 
-void RenderSystemGeneric::create_uniform_buffers() {
+void SimpleRenderSystem::create_uniform_buffers() {
     uniform_buffers.clear();
     uniform_buffers.resize(renderer.swap_chain->image_count());
     for (auto&& uniform_buffer : uniform_buffers) {
@@ -84,7 +84,7 @@ void RenderSystemGeneric::create_uniform_buffers() {
     }
 }
 
-void RenderSystemGeneric::create_descriptors() {
+void SimpleRenderSystem::create_descriptors() {
     descriptor_set_layout = DescriptorSetLayout::Builder(renderer.device)
                                 .add_binding(0, vk::DescriptorType::eUniformBuffer,
                                              vk::ShaderStageFlagBits::eAllGraphics)
@@ -100,7 +100,7 @@ void RenderSystemGeneric::create_descriptors() {
     }
 }
 
-void RenderSystemGeneric::create_pipeline() {
+void SimpleRenderSystem::create_pipeline() {
     pipeline_layout =
         renderer.device.logical_device->createPipelineLayoutUnique(vk::PipelineLayoutCreateInfo(
             vk::PipelineLayoutCreateFlags(), *descriptor_set_layout->get_descriptor_set_layout()));

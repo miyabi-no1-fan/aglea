@@ -26,18 +26,18 @@
 
 namespace aglea {
 
-class RenderSystemGenericObject {
+class SimpleRenderSystemObject {
    public:
     using Id = std::uint64_t;
-    using Map = std::unordered_map<Id, std::unique_ptr<RenderSystemGenericObject>>;
+    using Map = std::unordered_map<Id, std::unique_ptr<SimpleRenderSystemObject>>;
 
-    RenderSystemGenericObject();
-    ~RenderSystemGenericObject() = default;
+    SimpleRenderSystemObject();
+    ~SimpleRenderSystemObject() = default;
 
-    RenderSystemGenericObject(const RenderSystemGenericObject&) = delete;
-    RenderSystemGenericObject& operator=(const RenderSystemGenericObject&) = delete;
-    RenderSystemGenericObject(RenderSystemGenericObject&&) = default;
-    RenderSystemGenericObject& operator=(RenderSystemGenericObject&&) = default;
+    SimpleRenderSystemObject(const SimpleRenderSystemObject&) = delete;
+    SimpleRenderSystemObject& operator=(const SimpleRenderSystemObject&) = delete;
+    SimpleRenderSystemObject(SimpleRenderSystemObject&&) = default;
+    SimpleRenderSystemObject& operator=(SimpleRenderSystemObject&&) = default;
 
     std::shared_ptr<Model> model;
     vec3 rotation;
