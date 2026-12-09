@@ -60,7 +60,11 @@ void Renderer::create_swap_chain() {
 }
 
 void Renderer::create_descriptor_pool() {
-    descriptor_pool = DescriptorPool::Builder(device).set_max_sets(1).build();
+    descriptor_pool =
+        DescriptorPool::Builder(device)
+            .set_max_sets(SwapChain::MAX_FRAMES_IN_FLIGHT)
+            .add_pool_size(vk::DescriptorType::eUniformBuffer, SwapChain::MAX_FRAMES_IN_FLIGHT)
+            .build();
 }
 
 void Renderer::create_command_buffers() {
