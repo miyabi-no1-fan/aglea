@@ -46,15 +46,10 @@ class Model {
         constexpr auto operator<=>(const Vertex& o) const noexcept = default;
     };
 
-    struct Builder {
-        std::vector<Vertex> vertices;
-        std::vector<std::uint32_t> indices;
-
-        void load_models(std::istream& obj_file);
-    };
-
     Model() = default;
-    Model(const Device& device, const Builder& builder);
+    Model(const Device& device, const std::vector<Vertex>& vertices);
+    Model(const Device& device, const std::vector<Vertex>& vertices,
+          const std::vector<std::uint32_t>& indices);
 
     Model(const Model&) = delete;
     Model& operator=(const Model&) = delete;

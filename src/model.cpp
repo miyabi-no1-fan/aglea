@@ -41,15 +41,14 @@
 
 namespace aglea {
 
-Model::Model(const Device& device, const Builder& builder) {
-    create_vertex_buffers(device, builder.vertices);
-    create_index_buffers(device, builder.indices);
+Model::Model(const Device& device, const std::vector<Vertex>& vertices) {
+    create_vertex_buffers(device, vertices);
 }
 
-std::shared_ptr<Model> Model::create_model_from_file(const Device& device, std::istream& obj_file) {
-    Builder builder{};
-    builder.load_models(obj_file);
-    return std::make_shared<Model>(device, builder);
+Model::Model(const Device& device, const std::vector<Vertex>& vertices,
+             const std::vector<std::uint32_t>& indices) {
+    create_vertex_buffers(device, vertices);
+    create_index_buffers(device, indices);
 }
 
 void Model::create_vertex_buffers(const Device& device, const std::vector<Vertex>& vertices) {
@@ -102,7 +101,7 @@ std::vector<vk::VertexInputAttributeDescription> Model::Vertex::get_attribute_de
     };
 }
 
-void Model::Builder::load_models(std::istream& obj_file) {
+std::shared_ptr<Model> Model::create_model_from_file(const Device& device, std::istream& obj_file) {
     tinyobj::attrib_t attrib{};
     std::vector<tinyobj::shape_t> shapes{};
     std::vector<tinyobj::material_t> materials{};
@@ -112,8 +111,8 @@ void Model::Builder::load_models(std::istream& obj_file) {
         throw std::runtime_error(warn + err);
     }
 
-    vertices.clear();
-    indices.clear();
+    std::vector<Vertex> vertices;
+    std::vector<std::uint32_t> indices;
 
     // TODO: use hash map
     std::map<Vertex, std::uint32_t> unique_vertices{};
@@ -158,6 +157,8 @@ void Model::Builder::load_models(std::istream& obj_file) {
             indices.push_back(unique_vertices[vertex]);
         }
     }
+
+    return std::make_shared<Model>(device, vertices, indices);
 }
 
 }  // namespace aglea
