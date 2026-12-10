@@ -19,12 +19,16 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
 #include <memory>
 #include <numbers>
 #include <span>
 #include <spanstream>
 
+#include "camera.hpp"
+#include "controller.hpp"
 #include "device.hpp"
+#include "frame_info.hpp"
 #include "model.hpp"
 #include "object.hpp"
 #include "render_system.hpp"
@@ -35,37 +39,111 @@ namespace aglea {
 Game::Game()
     : window(DEFAULT_WIDTH, DEFAULT_HEIGHT, GAME_NAME, 1.0 / static_cast<double>(DEFAULT_FPS)),
       device(window),
-      renderer(window, device, GAME_ASPECT_RATIO),
-      render_system(device, renderer) {
-    render_system.set_light_position({ 0.f, -1.f, 0.f });
-    render_system.set_light_color({ 1.f, 1.f, 1.f, 1.f });
-    render_system.set_light_ambient_color({ 1.f, 1.f, 1.f, .02f });
+      renderer(window, device, GAME_ASPECT_RATIO) {
     load_models();
     load_objects();
 }
 
+struct GlobalUniformBuffer {
+    void set_projection_view(mat4x4 v) { projection_view = v; }
+    void set_light_position(vec3 v) { light_position = v; }
+    void set_light_color(vec4 v) { light_color = v; }
+    void set_light_ambient_color(vec4 v) { light_ambient_color = v; }
+
+   private:
+    mat4x4 projection_view = mat4x4::identity();
+
+    // ignore w
+    vec4 light_position = {};
+
+    // w is light intensity
+    vec4 light_color = {};
+    vec4 light_ambient_color = {};
+};
+
 void Game::play() {
-    clock_start();
+    std::vector<Buffer> global_uniform_buffer(SwapChain::MAX_FRAMES_IN_FLIGHT);
+    for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
+        global_uniform_buffer[i] = Buffer(
+            device, sizeof(GlobalUniformBuffer), 1, vk::BufferUsageFlagBits::eUniformBuffer,
+            vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent |
+                vk::MemoryPropertyFlagBits::eHostCached);
+        global_uniform_buffer[i].map();
+        *static_cast<GlobalUniformBuffer*>(global_uniform_buffer[i].get_mapped_memory()) = {};
+    }
+
+    descriptor_pool =
+        DescriptorPool::Builder()
+            .set_max_sets(SwapChain::MAX_FRAMES_IN_FLIGHT)
+            .add_pool_size(vk::DescriptorType::eUniformBuffer, SwapChain::MAX_FRAMES_IN_FLIGHT)
+            .build(device);
+
+    DescriptorSetLayout global_descriptor_set_layout =
+        DescriptorSetLayout::Builder()
+            .add_binding(0, vk::DescriptorType::eUniformBuffer,
+                         vk::ShaderStageFlagBits::eAllGraphics)
+            .build(device);
+
+    std::vector<vk::UniqueDescriptorSet> global_descriptor_set(SwapChain::MAX_FRAMES_IN_FLIGHT);
+    for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
+        global_descriptor_set[i] =
+            DescriptorWriter()
+                .write_buffer(0, global_uniform_buffer[i].descriptor_info())
+                .build(device, descriptor_pool, global_descriptor_set_layout);
+    }
+
+    RenderSystem render_system(device,
+                               { *global_descriptor_set_layout.get_descriptor_set_layout() },
+                               renderer.render_pass());
+
+    Object user;
+    Camera camera;
+    Controller controller;
+
+    auto previous_time_point = std::chrono::steady_clock::now();
 
     while (!window.should_close()) {
         window.poll_events();
 
-        float dt = clock_step();
+        auto current_time_point = std::chrono::steady_clock::now();
+        float dt =
+            std::min(std::chrono::duration<float>(current_time_point - previous_time_point).count(),
+                     1.0f / static_cast<float>(DEFAULT_FPS));
+        previous_time_point = current_time_point;
 
-        // camera view stuff
-        controller.handle_user_movement_input(window, dt, user);
-        camera.set_view_yxz(user.translation, user.rotation);
-        camera.set_perspective_projection(50.f * std::numbers::pi / 180.f, renderer.aspect_ratio(),
-                                          0.1f, 100.f);
-        render_system.set_projection_view(camera.get_projection() * camera.get_view());
+        {  // camera view stuff
+            controller.handle_user_movement_input(window, dt, user);
+            camera.set_view_yxz(user.translation, user.rotation);
+            camera.set_perspective_projection(50.f * std::numbers::pi / 180.f,
+                                              renderer.aspect_ratio(), 0.1f, 100.f);
+        }
 
-        // render
-        renderer.begin_frame();
-        renderer.begin_render_pass();
-        render_system.render(renderer, objects);
-        renderer.end_render_pass();
-        renderer.end_frame();
+        {  // render
+            renderer.begin_frame();
+
+            FrameInfo frame{ { *global_descriptor_set[renderer.current_frame_index()] },
+                             renderer.current_command_buffer(),
+                             renderer.current_frame_index(),
+                             objects,
+                             dt };
+
+            {
+                auto* ubo = static_cast<GlobalUniformBuffer*>(
+                    global_uniform_buffer[frame.index].get_mapped_memory());
+                ubo->set_light_position({ 0.f, -1.f, 0.f });
+                ubo->set_light_color({ 1.f, 1.f, 1.f, 1.f });
+                ubo->set_light_ambient_color({ 1.f, 1.f, 1.f, .02f });
+                ubo->set_projection_view(camera.get_projection() * camera.get_view());
+            }
+
+            renderer.begin_render_pass();
+            render_system.render(frame);
+            renderer.end_render_pass();
+            renderer.end_frame();
+        }
     }
+
+    device.get_logical_device()->waitIdle();
 }
 
 void Game::load_objects() {
@@ -85,18 +163,9 @@ void Game::load_objects() {
         auto obj = std::make_unique<Object>();
         obj->model = floor_model;
         obj->translation = { .0f, .0f, .0f };
-        obj->scale = { 5.f, 5.f, 5.f };
+        obj->scalar = { 5.f, 5.f, 5.f };
         objects[obj->get_id()] = std::move(obj);
     }
-}
-
-void Game::clock_start() { previous_time_point = std::chrono::steady_clock::now(); }
-float Game::clock_step() {
-    auto now = std::chrono::steady_clock::now();
-    float dt = std::min(std::chrono::duration<float>(now - previous_time_point).count(),
-                        1.0f / static_cast<float>(DEFAULT_FPS));
-    previous_time_point = now;
-    return dt;
 }
 
 static constexpr char smooth_vase_obj[] = {

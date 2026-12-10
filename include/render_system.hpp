@@ -19,59 +19,35 @@
 #include <vector>
 #include <vulkan/vulkan.hpp>
 
-#include "buffer.hpp"
-#include "descriptors.hpp"
-#include "matrix.hpp"
-#include "object.hpp"
+#include "device.hpp"
+#include "frame_info.hpp"
 #include "pipeline.hpp"
-#include "renderer.hpp"
 
 namespace aglea {
 
 class RenderSystem {
     GraphicsPipeline pipeline;
     vk::UniquePipelineLayout pipeline_layout;
-    GraphicsPipelineConfigInfo pipeline_config = GraphicsPipeline::default_config();
-    DescriptorSetLayout descriptor_set_layout;
-
-    std::vector<vk::UniqueDescriptorSet> descriptor_sets;
-    std::vector<Buffer> uniform_buffers;
-
-    struct UniformBuffer {
-        mat4x4 projection_view = mat4x4::identity();
-
-        // ignore w
-        vec4 light_position = { 0.0f, 0.0f, 0.0f, 0.0f };
-
-        // w is light intensity
-        vec4 light_color = { 0.0f, 0.0f, 0.0f, 0.0f };
-        vec4 light_ambient_color = { 0.0f, 0.0f, 0.0f, 0.0f };
-    };
-
-    UniformBuffer ubo;
 
    public:
-    RenderSystem(const Device& device, const Renderer& renderer);
+    RenderSystem(const Device& device,
+                 const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts,
+                 const vk::UniqueRenderPass& render_pass,
+                 GraphicsPipelineConfigInfo pipeline_config = GraphicsPipeline::default_config());
 
     RenderSystem(const RenderSystem&) = delete;
-    RenderSystem& operator=(const Renderer&) = delete;
+    RenderSystem& operator=(const RenderSystem&) = delete;
     RenderSystem(RenderSystem&&) noexcept = default;
     RenderSystem& operator=(RenderSystem&&) noexcept = default;
 
-    void render(const Renderer& renderer, const Object::Map& objects);
-
-    GraphicsPipelineConfigInfo& get_pipeline_config() { return pipeline_config; }
-    void set_projection_view(mat4x4 projection_view) { ubo.projection_view = projection_view; }
-    void set_light_position(vec3 light_position) { ubo.light_position = light_position; }
-    void set_light_color(vec4 light_color) { ubo.light_color = light_color; }
-    void set_light_ambient_color(vec4 light_ambient_color) {
-        ubo.light_ambient_color = light_ambient_color;
-    }
+    void render(FrameInfo& frame_info);
 
    private:
-    void create_uniform_buffers(const Device& device);
-    void create_descriptors(const Device& device, const Renderer& renderer);
-    void create_pipeline(const Device& device, const Renderer& renderer);
+    void create_pipeline_layout(const Device& device,
+                                const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts);
+    void create_pipeline(
+        const Device& device, const vk::UniqueRenderPass& render_pass,
+        GraphicsPipelineConfigInfo pipeline_config = GraphicsPipeline::default_config());
 };
 
 }  // namespace aglea

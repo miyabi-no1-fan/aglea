@@ -26,13 +26,11 @@
 
 namespace aglea {
 
-class Object {
-   public:
+struct Object {
     using Id = std::uint64_t;
     using Map = std::unordered_map<Id, std::unique_ptr<Object>>;
 
     Object();
-    ~Object() = default;
     Object(const Object&) = delete;
     Object& operator=(const Object&) = delete;
     Object(Object&&) noexcept = default;
@@ -41,7 +39,7 @@ class Object {
     std::shared_ptr<Model> model;
     vec3 rotation;
     vec3 translation;
-    vec3 scale = { 1.f, 1.f, 1.f };
+    vec3 scalar = { 1.f, 1.f, 1.f };
 
     mat4x4 model_matrix() const;
     mat4x4 normal_matrix() const;

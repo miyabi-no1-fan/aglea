@@ -17,16 +17,14 @@
 */
 #include "render_system.hpp"
 
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>
 #include <vulkan/vulkan.hpp>
 
-#include "buffer.hpp"
-#include "descriptors.hpp"
-#include "object.hpp"
-#include "swap_chain.hpp"
+#include "device.hpp"
+#include "matrix.hpp"
+#include "pipeline.hpp"
 
 namespace aglea {
 
@@ -46,25 +44,21 @@ struct PushConstant {
 static_assert(sizeof(PushConstant) <= 128,
               "The Vulkan spec only guaranteed 128 bytes of push constant");
 
-RenderSystem::RenderSystem(const Device& device, const Renderer& renderer) {
-    create_uniform_buffers(device);
-    create_descriptors(device, renderer);
-    create_pipeline(device, renderer);
+RenderSystem::RenderSystem(const Device& device,
+                           const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts,
+                           const vk::UniqueRenderPass& render_pass,
+                           GraphicsPipelineConfigInfo pipeline_config) {
+    create_pipeline_layout(device, descriptor_set_layouts);
+    create_pipeline(device, render_pass, pipeline_config);
 }
 
-void RenderSystem::render(const Renderer& renderer, const Object::Map& objects) {
-    auto frame_index = renderer.get_current_frame_index();
-    *static_cast<UniformBuffer*>(uniform_buffers[frame_index].get_mapped_memory()) = ubo;
-
-    if (objects.empty()) return;
-
-    const auto& cmd = renderer.get_current_command_buffer();
-
+void RenderSystem::render(FrameInfo& frame_info) {
+    const auto& cmd = frame_info.command_buffer;
+    if (frame_info.objects.empty()) return;
     pipeline.bind(cmd);
     cmd->bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline_layout, 0,
-                            *descriptor_sets[frame_index], {});
-
-    for (auto&& kv : objects) {
+                            frame_info.descriptor_sets, {});
+    for (auto&& kv : frame_info.objects) {
         auto&& obj = kv.second;
 
         PushConstant push_constant{
@@ -79,46 +73,20 @@ void RenderSystem::render(const Renderer& renderer, const Object::Map& objects) 
     }
 }
 
-void RenderSystem::create_uniform_buffers(const Device& device) {
-    uniform_buffers.clear();
-    uniform_buffers.resize(SwapChain::MAX_FRAMES_IN_FLIGHT);
-    for (auto&& uniform_buffer : uniform_buffers) {
-        uniform_buffer = Buffer(
-            device, sizeof(UniformBuffer), 1, vk::BufferUsageFlagBits::eUniformBuffer,
-            vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent |
-                vk::MemoryPropertyFlagBits::eHostCached);
-        uniform_buffer.map();
-        *static_cast<UniformBuffer*>(uniform_buffer.get_mapped_memory()) = ubo;
-    }
-}
-
-void RenderSystem::create_descriptors(const Device& device, const Renderer& renderer) {
-    descriptor_set_layout = DescriptorSetLayout::Builder()
-                                .add_binding(0, vk::DescriptorType::eUniformBuffer,
-                                             vk::ShaderStageFlagBits::eAllGraphics)
-                                .build(device);
-
-    descriptor_sets.clear();
-    descriptor_sets.resize(SwapChain::MAX_FRAMES_IN_FLIGHT);
-    for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
-        descriptor_sets[i] =
-            DescriptorWriter()
-                .write_buffer(0, uniform_buffers[i].descriptor_info())
-                .build(device, renderer.get_descriptor_pool(), descriptor_set_layout);
-    }
-}
-
-void RenderSystem::create_pipeline(const Device& device, const Renderer& renderer) {
+void RenderSystem::create_pipeline_layout(
+    const Device& device, const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts) {
     vk::PushConstantRange push_constant_range(vk::ShaderStageFlagBits::eAllGraphics, 0,
                                               sizeof(PushConstant));
 
     pipeline_layout =
         device.get_logical_device()->createPipelineLayoutUnique(vk::PipelineLayoutCreateInfo(
-            vk::PipelineLayoutCreateFlags(), *descriptor_set_layout.get_descriptor_set_layout(),
-            push_constant_range));
+            vk::PipelineLayoutCreateFlags(), descriptor_set_layouts, push_constant_range));
+}
 
+void RenderSystem::create_pipeline(const Device& device, const vk::UniqueRenderPass& render_pass,
+                                   GraphicsPipelineConfigInfo pipeline_config) {
     pipeline = GraphicsPipeline(
-        device, pipeline_layout, renderer.get_swap_chain().get_render_pass(), 0,
+        device, pipeline_layout, render_pass, 0,
         std::span<const std::uint32_t>(reinterpret_cast<const std::uint32_t*>(vertex_shader),
                                        sizeof(vertex_shader) / sizeof(std::uint32_t)),
         std::span<const std::uint32_t>(reinterpret_cast<const std::uint32_t*>(fragment_shader),

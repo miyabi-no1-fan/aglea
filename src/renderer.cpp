@@ -24,7 +24,6 @@
 #include <utility>
 #include <vulkan/vulkan.hpp>
 
-#include "descriptors.hpp"
 #include "device.hpp"
 #include "swap_chain.hpp"
 #include "window.hpp"
@@ -34,21 +33,12 @@ namespace aglea {
 Renderer::Renderer(Window& window, Device& device, float aspect_ratio)
     : window(&window), device(&device), _aspect_ratio(aspect_ratio) {
     create_swap_chain();
-    create_descriptor_pool();
     create_command_buffers();
 }
 
 Renderer::~Renderer() { device->get_logical_device()->waitIdle(); }
 
 void Renderer::create_swap_chain() { swap_chain = SwapChain(*device, window->get_extent()); }
-
-void Renderer::create_descriptor_pool() {
-    descriptor_pool =
-        DescriptorPool::Builder()
-            .set_max_sets(SwapChain::MAX_FRAMES_IN_FLIGHT)
-            .add_pool_size(vk::DescriptorType::eUniformBuffer, SwapChain::MAX_FRAMES_IN_FLIGHT)
-            .build(*device);
-}
 
 void Renderer::create_command_buffers() {
     command_buffers = device->create_command_buffers(SwapChain::MAX_FRAMES_IN_FLIGHT);
@@ -100,12 +90,12 @@ void Renderer::submit_frame() {
     current_image_index = std::nullopt;
 }
 
-const vk::UniqueCommandBuffer& Renderer::get_current_command_buffer() const {
+const vk::UniqueCommandBuffer& Renderer::current_command_buffer() const {
     assert(current_image_index.has_value());
-    return command_buffers[get_current_frame_index()];
+    return command_buffers[current_frame_index()];
 }
 
-std::uint32_t Renderer::get_current_frame_index() const {
+std::uint32_t Renderer::current_frame_index() const {
     assert(current_image_index.has_value());
     return swap_chain.current_frame_index();
 }
@@ -113,12 +103,12 @@ std::uint32_t Renderer::get_current_frame_index() const {
 void Renderer::begin_frame() {
     assert(!current_image_index.has_value());
     acquire_next_frame();
-    get_current_command_buffer()->begin(vk::CommandBufferBeginInfo());
+    current_command_buffer()->begin(vk::CommandBufferBeginInfo());
 }
 
 void Renderer::end_frame() {
     assert(current_image_index.has_value());
-    get_current_command_buffer()->end();
+    current_command_buffer()->end();
     submit_frame();
 }
 
@@ -129,19 +119,19 @@ void Renderer::begin_render_pass() {
     clear_values[0].color = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 0.0f);
     clear_values[1].depthStencil = vk::ClearDepthStencilValue(1.0f, 0);
 
-    get_current_command_buffer()->beginRenderPass(
+    current_command_buffer()->beginRenderPass(
         vk::RenderPassBeginInfo(*swap_chain.get_render_pass(),
                                 *swap_chain.get_frame_buffer(current_image_index.value()),
                                 vk::Rect2D({ 0, 0 }, swap_chain.get_swap_chain_extent()),
                                 clear_values),
         vk::SubpassContents::eInline);
 
-    letterbox(get_current_command_buffer());
+    letterbox(current_command_buffer());
 }
 
 void Renderer::end_render_pass() {
     assert(current_image_index.has_value());
-    get_current_command_buffer()->endRenderPass();
+    current_command_buffer()->endRenderPass();
 }
 
 void Renderer::letterbox(const vk::UniqueCommandBuffer& cmd) const {

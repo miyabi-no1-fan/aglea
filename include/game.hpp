@@ -16,15 +16,12 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 #pragma once
-#include <chrono>
 #include <cstddef>
 #include <memory>
 
-#include "camera.hpp"
-#include "controller.hpp"
+#include "descriptors.hpp"
 #include "model.hpp"
 #include "object.hpp"
-#include "render_system.hpp"
 #include "renderer.hpp"
 #include "window.hpp"
 
@@ -40,14 +37,8 @@ class Game {
     Window window;
     Device device;
     Renderer renderer;
-    RenderSystem render_system;
 
-    Object user;
-    Camera camera;
-    Controller controller;
-
-    // clock
-    std::chrono::time_point<std::chrono::steady_clock> previous_time_point;
+    DescriptorPool descriptor_pool;
 
     std::shared_ptr<Model> smooth_vase_model;
     std::shared_ptr<Model> floor_model;
@@ -55,7 +46,6 @@ class Game {
 
    public:
     Game();
-    ~Game() { device.get_logical_device()->waitIdle(); }
     void play();
 
     Game(const Game&) = delete;
@@ -66,10 +56,6 @@ class Game {
    private:
     void load_models();
     void load_objects();
-
-    // return dt
-    float clock_step();
-    void clock_start();
 };
 
 }  // namespace aglea

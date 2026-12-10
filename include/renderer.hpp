@@ -21,7 +21,6 @@
 #include <vector>
 #include <vulkan/vulkan.hpp>
 
-#include "descriptors.hpp"
 #include "device.hpp"
 #include "swap_chain.hpp"
 #include "window.hpp"
@@ -33,7 +32,6 @@ class Renderer {
     Device* device = nullptr;  // static lifetime
     SwapChain swap_chain;
     std::vector<vk::UniqueCommandBuffer> command_buffers;
-    DescriptorPool descriptor_pool;
 
     float _aspect_ratio = 1.0f;
 
@@ -49,12 +47,11 @@ class Renderer {
     Renderer(Renderer&&) = default;
     Renderer& operator=(Renderer&&) = default;
 
-    const SwapChain& get_swap_chain() const { return swap_chain; }
-    const DescriptorPool& get_descriptor_pool() const { return descriptor_pool; }
-    float& aspect_ratio() { return _aspect_ratio; }
-    const float& aspect_ratio() const { return _aspect_ratio; }
-    const vk::UniqueCommandBuffer& get_current_command_buffer() const;
-    std::uint32_t get_current_frame_index() const;
+    const vk::UniqueRenderPass& render_pass() const { return swap_chain.get_render_pass(); }
+    void set_aspect_ratio(float v) { _aspect_ratio = v; }
+    float aspect_ratio() const { return _aspect_ratio; }
+    const vk::UniqueCommandBuffer& current_command_buffer() const;
+    std::uint32_t current_frame_index() const;
 
     void begin_frame();
     void end_frame();
@@ -68,7 +65,6 @@ class Renderer {
 
     void create_swap_chain();
     void create_command_buffers();
-    void create_descriptor_pool();
     void letterbox(const vk::UniqueCommandBuffer& cmd) const;
 };
 
