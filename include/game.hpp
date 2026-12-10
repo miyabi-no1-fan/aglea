@@ -37,9 +37,7 @@ class Game {
     Window window;
     Device device;
     Renderer renderer;
-
     DescriptorPool descriptor_pool;
-
     std::shared_ptr<Model> smooth_vase_model;
     std::shared_ptr<Model> floor_model;
     Object::Map objects;

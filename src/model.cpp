@@ -46,8 +46,6 @@ Model::Model(const Device& device, const Builder& builder) {
     create_index_buffers(device, builder.indices);
 }
 
-Model::~Model() {}
-
 std::shared_ptr<Model> Model::create_model_from_file(const Device& device, std::istream& obj_file) {
     Builder builder{};
     builder.load_models(obj_file);

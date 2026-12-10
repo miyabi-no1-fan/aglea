@@ -55,7 +55,6 @@ class Model {
 
     Model() = default;
     Model(const Device& device, const Builder& builder);
-    ~Model();
 
     Model(const Model&) = delete;
     Model& operator=(const Model&) = delete;
