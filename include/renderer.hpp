@@ -18,7 +18,6 @@
 #pragma once
 #include <cstdint>
 #include <memory>
-#include <utility>
 #include <vector>
 #include <vulkan/vulkan.hpp>
 
@@ -34,8 +33,8 @@ class Renderer {
    public:
     Window& window;
     Device device;
-    std::unique_ptr<SwapChain> swap_chain{};
-    std::vector<std::pair<bool, vk::UniqueCommandBuffer>> command_buffers{};
+    std::unique_ptr<SwapChain> swap_chain;
+    std::vector<vk::UniqueCommandBuffer> command_buffers;
     std::unique_ptr<DescriptorPool> descriptor_pool;
 
     std::vector<RenderSystem*> render_systems;
@@ -55,9 +54,6 @@ class Renderer {
     void submit_frame(std::uint32_t image_index);
 
    private:
-    // disabled feature
-    void invalidate_command_buffers();
-
     void create_swap_chain();
     void create_command_buffers();
     void create_descriptor_pool();

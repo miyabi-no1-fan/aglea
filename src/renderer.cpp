@@ -18,7 +18,6 @@
 #include "renderer.hpp"
 
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <utility>
@@ -68,16 +67,7 @@ void Renderer::create_descriptor_pool() {
 }
 
 void Renderer::create_command_buffers() {
-    command_buffers.resize(SwapChain::MAX_FRAMES_IN_FLIGHT);
-    auto cmd = device.create_command_buffers(command_buffers.size());
-    for (std::size_t i = 0; i < command_buffers.size(); i++) {
-        command_buffers[i].first = false;
-        command_buffers[i].second = std::move(cmd[i]);
-    }
-}
-
-void Renderer::invalidate_command_buffers() {
-    for (auto&& p : command_buffers) p.first = false;
+    command_buffers = device.create_command_buffers(SwapChain::MAX_FRAMES_IN_FLIGHT);
 }
 
 std::uint32_t Renderer::acquire_next_frame() {
@@ -87,7 +77,6 @@ std::uint32_t Renderer::acquire_next_frame() {
     } catch (const vk::OutOfDateKHRError&) {
         window.reset_window_resized_flag();
         create_swap_chain();
-        invalidate_command_buffers();
         return acquire_next_frame();
     }
 }
@@ -95,51 +84,45 @@ std::uint32_t Renderer::acquire_next_frame() {
 void Renderer::submit_frame(std::uint32_t i) {
     try {
         auto frame_index = swap_chain->current_frame_index();
-        auto res = swap_chain->submit_command_buffer(command_buffers[frame_index].second, i);
+        auto res = swap_chain->submit_command_buffer(command_buffers[frame_index], i);
         if (res == vk::Result::eSuboptimalKHR || window.was_window_resized()) {
             window.reset_window_resized_flag();
             create_swap_chain();
-            invalidate_command_buffers();
         }
     } catch (const vk::OutOfDateKHRError&) {
         window.reset_window_resized_flag();
         create_swap_chain();
-        invalidate_command_buffers();
     }
 }
 
 void Renderer::record_command_buffer(std::uint32_t image_index) {
     auto frame_index = swap_chain->current_frame_index();
 
-    command_buffers[frame_index].first = false;  // disable pre-record command buffers
-    if (!command_buffers[frame_index].first) {
-        auto& cmd = command_buffers[frame_index].second;
-        cmd->begin(vk::CommandBufferBeginInfo());
+    auto& cmd = command_buffers[frame_index];
+    cmd->begin(vk::CommandBufferBeginInfo());
 
-        for (auto* render_system : render_systems) {
-            render_system->pre(cmd);
-        }
-
-        vk::ClearValue clear_values[2];
-        clear_values[0].color = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 0.0f);
-        clear_values[1].depthStencil = vk::ClearDepthStencilValue(1.0f, 0);
-
-        cmd->beginRenderPass(
-            vk::RenderPassBeginInfo(
-                *swap_chain->get_render_pass(), *swap_chain->get_frame_buffer(image_index),
-                vk::Rect2D({ 0, 0 }, swap_chain->get_swap_chain_extent()), clear_values),
-            vk::SubpassContents::eInline);
-
-        letterbox(cmd);
-
-        for (auto* render_system : render_systems) {
-            render_system->draw(cmd);
-        }
-
-        cmd->endRenderPass();
-        cmd->end();
-        command_buffers[frame_index].first = true;
+    for (auto* render_system : render_systems) {
+        render_system->pre(cmd);
     }
+
+    vk::ClearValue clear_values[2];
+    clear_values[0].color = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 0.0f);
+    clear_values[1].depthStencil = vk::ClearDepthStencilValue(1.0f, 0);
+
+    cmd->beginRenderPass(
+        vk::RenderPassBeginInfo(
+            *swap_chain->get_render_pass(), *swap_chain->get_frame_buffer(image_index),
+            vk::Rect2D({ 0, 0 }, swap_chain->get_swap_chain_extent()), clear_values),
+        vk::SubpassContents::eInline);
+
+    letterbox(cmd);
+
+    for (auto* render_system : render_systems) {
+        render_system->draw(cmd);
+    }
+
+    cmd->endRenderPass();
+    cmd->end();
 }
 
 void Renderer::letterbox(const vk::UniqueCommandBuffer& cmd) const {
