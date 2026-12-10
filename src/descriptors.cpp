@@ -51,7 +51,7 @@ DescriptorSetLayout::DescriptorSetLayout(
     std::vector<vk::DescriptorSetLayoutBinding> set_layout_bindings{};
     set_layout_bindings.reserve(bindings.bucket_count());
     for (auto&& kv : bindings) set_layout_bindings.push_back(kv.second);
-    descriptor_set_layout = device.logical_device->createDescriptorSetLayoutUnique(
+    descriptor_set_layout = device.get_logical_device()->createDescriptorSetLayoutUnique(
         vk::DescriptorSetLayoutCreateInfo({}, set_layout_bindings));
 }
 
@@ -84,34 +84,36 @@ DescriptorPool::DescriptorPool(const Device& device, std::uint32_t max_sets,
                                const std::vector<vk::DescriptorPoolSize>& pool_sizes)
     : device{ device } {
     descriptor_pool =
-        device.logical_device->createDescriptorPoolUnique(vk::DescriptorPoolCreateInfo(
+        device.get_logical_device()->createDescriptorPoolUnique(vk::DescriptorPoolCreateInfo(
             pool_flags | vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet, max_sets,
             static_cast<std::uint32_t>(pool_sizes.size()), pool_sizes.data()));
 }
 
 vk::UniqueDescriptorSet DescriptorPool::allocate_descriptor_set(
     const vk::UniqueDescriptorSetLayout& descriptor_set_layout) const {
-    return std::move(device.logical_device->allocateDescriptorSetsUnique(
+    return std::move(device.get_logical_device()->allocateDescriptorSetsUnique(
         vk::DescriptorSetAllocateInfo(*descriptor_pool, *descriptor_set_layout))[0]);
 }
 
 void DescriptorPool::free_descriptor_set(const std::vector<vk::DescriptorSet>& descriptors) const {
-    device.logical_device->freeDescriptorSets(*descriptor_pool, descriptors);
+    device.get_logical_device()->freeDescriptorSets(*descriptor_pool, descriptors);
 }
 
-void DescriptorPool::reset_pool() { device.logical_device->resetDescriptorPool(*descriptor_pool); }
+void DescriptorPool::reset_pool() {
+    device.get_logical_device()->resetDescriptorPool(*descriptor_pool);
+}
 
 // *************** Descriptor Writer *********************
 
-DescriptorWriter::DescriptorWriter(const Device& device, DescriptorSetLayout& set_layout,
-                                   DescriptorPool& pool)
-    : device(device), set_layout{ set_layout }, pool{ pool } {}
+DescriptorWriter::DescriptorWriter(const Device& device, const DescriptorSetLayout& set_layout,
+                                   const DescriptorPool& pool)
+    : device(device), set_layout(set_layout), pool(pool) {}
 
 DescriptorWriter& DescriptorWriter::write_buffer(std::uint32_t binding,
                                                  vk::DescriptorBufferInfo buffer_info,
                                                  std::optional<vk::BufferView> buffer_view) {
     assert(set_layout.bindings.count(binding) == 1 && "Layout does not contain specified binding");
-    assert(set_layout.bindings[binding].descriptorCount == 1 &&
+    assert(set_layout.bindings.find(binding)->second.descriptorCount == 1 &&
            "Binding single descriptor info, but binding expects multiple");
     write_infos.push_back(WriteInfo{
         binding,
@@ -123,7 +125,7 @@ DescriptorWriter& DescriptorWriter::write_buffer(std::uint32_t binding,
 DescriptorWriter& DescriptorWriter::write_image(std::uint32_t binding,
                                                 vk::DescriptorImageInfo image_info) {
     assert(set_layout.bindings.count(binding) == 1 && "Layout does not contain specified binding");
-    assert(set_layout.bindings[binding].descriptorCount == 1 &&
+    assert(set_layout.bindings.find(binding)->second.descriptorCount == 1 &&
            "Binding single descriptor info, but binding expects multiple");
     write_infos.push_back(WriteInfo{
         binding,
@@ -145,15 +147,17 @@ void DescriptorWriter::overwrite(const vk::UniqueDescriptorSet& set) {
         if (auto* bufferInfo = std::get_if<0>(&info.descriptor_info)) {
             vk::BufferView* buffer_view = (bufferInfo->second) ? (&*bufferInfo->second) : nullptr;
             writes.push_back(vk::WriteDescriptorSet(
-                *set, info.binding, {}, 1, set_layout.bindings[info.binding].descriptorType,
-                nullptr, &bufferInfo->first, buffer_view));
+                *set, info.binding, {}, 1,
+                set_layout.bindings.find(info.binding)->second.descriptorType, nullptr,
+                &bufferInfo->first, buffer_view));
         } else if (auto* imageInfo = std::get_if<1>(&info.descriptor_info)) {
             writes.push_back(vk::WriteDescriptorSet(
-                *set, info.binding, {}, 1, set_layout.bindings[info.binding].descriptorType,
-                imageInfo, nullptr, nullptr));
+                *set, info.binding, {}, 1,
+                set_layout.bindings.find(info.binding)->second.descriptorType, imageInfo, nullptr,
+                nullptr));
         }
     }
-    device.logical_device->updateDescriptorSets(writes, {});
+    device.get_logical_device()->updateDescriptorSets(writes, {});
 }
 
 };  // namespace aglea

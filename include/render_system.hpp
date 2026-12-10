@@ -16,28 +16,60 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 #pragma once
+#include <memory>
+#include <vector>
 #include <vulkan/vulkan.hpp>
+
+#include "buffer.hpp"
+#include "descriptors.hpp"
+#include "matrix.hpp"
+#include "object.hpp"
+#include "pipeline.hpp"
+#include "renderer.hpp"
 
 namespace aglea {
 
 class RenderSystem {
+    Renderer& renderer;
+
+    std::unique_ptr<GraphicsPipeline> pipeline;
+    vk::UniquePipelineLayout pipeline_layout;
+    GraphicsPipelineConfigInfo pipeline_config = GraphicsPipeline::default_config();
+    std::unique_ptr<DescriptorSetLayout> descriptor_set_layout;
+
+    std::vector<vk::UniqueDescriptorSet> descriptor_sets;
+    std::vector<Buffer> uniform_buffers;
+
+    struct UniformBuffer {
+        mat4x4 projection_view = mat4x4::identity();
+
+        // ignore w
+        vec4 light_position = { 0.0f, 0.0f, 0.0f, 0.0f };
+
+        // w is light intensity
+        vec4 light_color = { 0.0f, 0.0f, 0.0f, 0.0f };
+        vec4 light_ambient_color = { 0.0f, 0.0f, 0.0f, 0.0f };
+    };
+
+    UniformBuffer ubo;
+
    public:
-    RenderSystem() {}
-    virtual ~RenderSystem() = default;
+    RenderSystem(Renderer& renderer);
 
-    // only call when device is idle
-    virtual void init() = 0;
+    void render(const Object::Map& objects);
 
-    // before begin renderpass
-    virtual void pre(const vk::UniqueCommandBuffer& cmd) = 0;
+    GraphicsPipelineConfigInfo& get_pipeline_config() { return pipeline_config; }
+    void set_projection_view(mat4x4 projection_view) { ubo.projection_view = projection_view; }
+    void set_light_position(vec3 light_position) { ubo.light_position = light_position; }
+    void set_light_color(vec4 light_color) { ubo.light_color = light_color; }
+    void set_light_ambient_color(vec4 light_ambient_color) {
+        ubo.light_ambient_color = light_ambient_color;
+    }
 
-    // after begin renderpass
-    virtual void draw(const vk::UniqueCommandBuffer& cmd) = 0;
-
-    RenderSystem(const RenderSystem&) = delete;
-    RenderSystem& operator=(const RenderSystem&) = delete;
-    RenderSystem(RenderSystem&&) = default;
-    RenderSystem& operator=(RenderSystem&&) = default;
+   private:
+    void create_uniform_buffers();
+    void create_descriptors();
+    void create_pipeline();
 };
 
 }  // namespace aglea

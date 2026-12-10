@@ -41,7 +41,6 @@ class Device {
 
     const Window& window;
 
-   public:
     vk::ApplicationInfo app_info{
         nullptr,          vk::makeApiVersion(0, 0, 0, 0), nullptr, vk::makeApiVersion(0, 0, 0, 0),
         vk::ApiVersion10,
@@ -57,6 +56,7 @@ class Device {
     vk::UniqueCommandPool command_pool;
     vk::UniqueSurfaceKHR surface;
 
+   public:
     Device(const Window& window);
 
     Device(const Device&) = delete;
@@ -64,12 +64,22 @@ class Device {
     Device(Device&&) = delete;
     Device& operator=(Device&&) = delete;
 
+    const vk::UniqueDevice& get_logical_device() const { return logical_device; }
+    std::uint32_t get_graphics_family_index() const { return graphics_family_index; }
+    std::uint32_t get_present_family_index() const { return present_family_index; }
+
+    const vk::UniqueQueue& get_graphics_queue() const { return graphics_queue; }
+    const vk::UniqueQueue& get_present_queue() const { return present_queue; }
+    const vk::UniqueSurfaceKHR& get_surface() const { return surface; }
+
     SwapChainSupportDetails get_swap_chain_support() const {
         return query_swap_chain_support(*physical_device);
     }
 
     std::uint32_t find_memory_type(std::uint32_t typeFilter,
                                    vk::MemoryPropertyFlags properties) const;
+
+    vk::Format find_depth_format() const;
 
     std::vector<vk::UniqueCommandBuffer> create_command_buffers(
         std::uint32_t count,

@@ -31,7 +31,7 @@ class DescriptorSetLayout {
    public:
     class Builder {
        public:
-        Builder(Device& device) : device{ device } {}
+        Builder(const Device& device) : device(device) {}
 
         Builder& add_binding(std::uint32_t binding, vk::DescriptorType descriptor_type,
                              vk::ShaderStageFlags stage_flags,
@@ -67,7 +67,7 @@ class DescriptorPool {
    public:
     class Builder {
        public:
-        Builder(const Device& device) : device{ device } {}
+        Builder(const Device& device) : device(device) {}
 
         Builder& add_pool_size(vk::DescriptorType descriptor_type, std::uint32_t count);
         Builder& set_pool_flags(vk::DescriptorPoolCreateFlags flags);
@@ -101,7 +101,8 @@ class DescriptorPool {
 
 class DescriptorWriter {
    public:
-    DescriptorWriter(const Device& device, DescriptorSetLayout& set_layout, DescriptorPool& pool);
+    DescriptorWriter(const Device& device, const DescriptorSetLayout& set_layout,
+                     const DescriptorPool& pool);
 
     DescriptorWriter& write_buffer(std::uint32_t binding, vk::DescriptorBufferInfo buffer_info,
                                    std::optional<vk::BufferView> buffer_view = {});
@@ -112,8 +113,8 @@ class DescriptorWriter {
 
    private:
     const Device& device;
-    DescriptorSetLayout& set_layout;
-    DescriptorPool& pool;
+    const DescriptorSetLayout& set_layout;
+    const DescriptorPool& pool;
 
     struct WriteInfo {
         std::uint32_t binding;

@@ -71,8 +71,6 @@ class SwapChain {
     std::uint32_t acquire_next_image();
     vk::Result submit_command_buffer(const vk::UniqueCommandBuffer& cmd, std::uint32_t image_index);
 
-    vk::Format find_depth_format();
-
     bool cmpeq_swap_formats(const SwapChain& o) const {
         return swap_chain_depth_format == o.swap_chain_depth_format &&
                swap_chain_image_format == o.swap_chain_image_format;

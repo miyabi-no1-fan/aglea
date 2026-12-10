@@ -15,7 +15,7 @@
     You should have received a copy of the GNU General Public License
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
-#include "simple_render_system.hpp"
+#include "render_system.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -24,6 +24,7 @@
 #include <vulkan/vulkan.hpp>
 
 #include "buffer.hpp"
+#include "descriptors.hpp"
 #include "object.hpp"
 #include "swap_chain.hpp"
 
@@ -45,26 +46,25 @@ struct PushConstant {
 static_assert(sizeof(PushConstant) <= 128,
               "The Vulkan spec only guaranteed 128 bytes of push constant");
 
-void SimpleRenderSystem::init() {
+RenderSystem::RenderSystem(Renderer& renderer) : renderer(renderer) {
     create_uniform_buffers();
     create_descriptors();
     create_pipeline();
 }
 
-void SimpleRenderSystem::pre(const vk::UniqueCommandBuffer&) {
-    auto frame_index = renderer.swap_chain->current_frame_index();
+void RenderSystem::render(const Object::Map& objects) {
+    auto frame_index = renderer.get_current_frame_index();
     *static_cast<UniformBuffer*>(uniform_buffers[frame_index].get_mapped_memory()) = ubo;
-}
 
-void SimpleRenderSystem::draw(const vk::UniqueCommandBuffer& cmd) {
-    auto frame_index = renderer.swap_chain->current_frame_index();
+    if (objects.empty()) return;
 
-    if (!objects || objects->empty()) return;
+    const auto& cmd = renderer.get_current_command_buffer();
 
     pipeline->bind(cmd);
     cmd->bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline_layout, 0,
                             *descriptor_sets[frame_index], {});
-    for (auto&& kv : *objects) {
+
+    for (auto&& kv : objects) {
         auto&& obj = kv.second;
 
         PushConstant push_constant{
@@ -79,21 +79,22 @@ void SimpleRenderSystem::draw(const vk::UniqueCommandBuffer& cmd) {
     }
 }
 
-void SimpleRenderSystem::create_uniform_buffers() {
+void RenderSystem::create_uniform_buffers() {
     uniform_buffers.clear();
     uniform_buffers.resize(SwapChain::MAX_FRAMES_IN_FLIGHT);
     for (auto&& uniform_buffer : uniform_buffers) {
-        uniform_buffer = Buffer(
-            renderer.device, sizeof(UniformBuffer), 1, vk::BufferUsageFlagBits::eUniformBuffer,
-            vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent |
-                vk::MemoryPropertyFlagBits::eHostCached);
+        uniform_buffer = Buffer(renderer.get_device(), sizeof(UniformBuffer), 1,
+                                vk::BufferUsageFlagBits::eUniformBuffer,
+                                vk::MemoryPropertyFlagBits::eHostVisible |
+                                    vk::MemoryPropertyFlagBits::eHostCoherent |
+                                    vk::MemoryPropertyFlagBits::eHostCached);
         uniform_buffer.map();
         *static_cast<UniformBuffer*>(uniform_buffer.get_mapped_memory()) = ubo;
     }
 }
 
-void SimpleRenderSystem::create_descriptors() {
-    descriptor_set_layout = DescriptorSetLayout::Builder(renderer.device)
+void RenderSystem::create_descriptors() {
+    descriptor_set_layout = DescriptorSetLayout::Builder(renderer.get_device())
                                 .add_binding(0, vk::DescriptorType::eUniformBuffer,
                                              vk::ShaderStageFlagBits::eAllGraphics)
                                 .build();
@@ -101,24 +102,24 @@ void SimpleRenderSystem::create_descriptors() {
     descriptor_sets.clear();
     descriptor_sets.resize(SwapChain::MAX_FRAMES_IN_FLIGHT);
     for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
-        descriptor_sets[i] =
-            DescriptorWriter(renderer.device, *descriptor_set_layout, *renderer.descriptor_pool)
-                .write_buffer(0, uniform_buffers[i].descriptor_info())
-                .build();
+        descriptor_sets[i] = DescriptorWriter(renderer.get_device(), *descriptor_set_layout,
+                                              renderer.get_descriptor_pool())
+                                 .write_buffer(0, uniform_buffers[i].descriptor_info())
+                                 .build();
     }
 }
 
-void SimpleRenderSystem::create_pipeline() {
+void RenderSystem::create_pipeline() {
     vk::PushConstantRange push_constant_range(vk::ShaderStageFlagBits::eAllGraphics, 0,
                                               sizeof(PushConstant));
 
-    pipeline_layout =
-        renderer.device.logical_device->createPipelineLayoutUnique(vk::PipelineLayoutCreateInfo(
-            vk::PipelineLayoutCreateFlags(), *descriptor_set_layout->get_descriptor_set_layout(),
-            push_constant_range));
+    pipeline_layout = renderer.get_device().get_logical_device()->createPipelineLayoutUnique(
+        vk::PipelineLayoutCreateInfo(vk::PipelineLayoutCreateFlags(),
+                                     *descriptor_set_layout->get_descriptor_set_layout(),
+                                     push_constant_range));
 
     pipeline = std::make_unique<GraphicsPipeline>(
-        renderer.device, pipeline_layout, renderer.swap_chain->get_render_pass(), 0,
+        renderer.get_device(), pipeline_layout, renderer.get_swap_chain().get_render_pass(), 0,
         std::span<const std::uint32_t>(reinterpret_cast<const std::uint32_t*>(vertex_shader),
                                        sizeof(vertex_shader) / sizeof(std::uint32_t)),
         std::span<const std::uint32_t>(reinterpret_cast<const std::uint32_t*>(fragment_shader),

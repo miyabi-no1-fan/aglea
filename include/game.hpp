@@ -24,8 +24,8 @@
 #include "controller.hpp"
 #include "model.hpp"
 #include "object.hpp"
+#include "render_system.hpp"
 #include "renderer.hpp"
-#include "simple_render_system.hpp"
 #include "window.hpp"
 
 namespace aglea {
@@ -39,7 +39,7 @@ static constexpr const char* GAME_NAME = "aglea";
 class Game {
     Window window;
     Renderer renderer;
-    SimpleRenderSystem simple_render_system;
+    RenderSystem render_system;
     Object::Map objects;
     Object user;
     Camera camera;
@@ -53,11 +53,10 @@ class Game {
 
    public:
     Game();
-    ~Game() { renderer.device.logical_device->waitIdle(); }
+    ~Game() { renderer.get_device().get_logical_device()->waitIdle(); }
     void play();
 
    private:
-    void load_render_systems();
     void load_models();
     void load_objects();
 

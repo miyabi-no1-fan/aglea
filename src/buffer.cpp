@@ -40,15 +40,15 @@ Buffer::Buffer(const Device& device, vk::DeviceSize instance_size, std::uint32_t
       memory_property_flags{ memory_property_flags } {
     alignment_size = get_alignment(instance_size, min_offset_alignment);
     buffer_size = alignment_size * instance_count;
-    buffer = device.logical_device->createBufferUnique(
-        vk::BufferCreateInfo({}, buffer_size, usage_flags, vk::SharingMode::eExclusive, 1,
-                             &device.graphics_family_index));
+    auto family_index = device.get_graphics_family_index();
+    buffer = device.get_logical_device()->createBufferUnique(vk::BufferCreateInfo(
+        {}, buffer_size, usage_flags, vk::SharingMode::eExclusive, 1, &family_index));
     vk::MemoryRequirements memRequirements =
-        device.logical_device->getBufferMemoryRequirements(*buffer);
-    memory = device.logical_device->allocateMemoryUnique(vk::MemoryAllocateInfo(
+        device.get_logical_device()->getBufferMemoryRequirements(*buffer);
+    memory = device.get_logical_device()->allocateMemoryUnique(vk::MemoryAllocateInfo(
         memRequirements.size,
         device.find_memory_type(memRequirements.memoryTypeBits, memory_property_flags)));
-    device.logical_device->bindBufferMemory(*buffer, *memory, 0);
+    device.get_logical_device()->bindBufferMemory(*buffer, *memory, 0);
 }
 
 Buffer::~Buffer() { unmap(); }
@@ -61,12 +61,12 @@ Buffer::~Buffer() { unmap(); }
  * @param offset (Optional) Byte offset from beginning
  */
 void Buffer::map(vk::DeviceSize size, vk::DeviceSize offset) {
-    mapped = static_cast<void*>(device->logical_device->mapMemory(*memory, offset, size));
+    mapped = static_cast<void*>(device->get_logical_device()->mapMemory(*memory, offset, size));
 }
 
 void Buffer::unmap() {
     if (mapped) {
-        device->logical_device->unmapMemory(*memory);
+        device->get_logical_device()->unmapMemory(*memory);
         mapped = nullptr;
     }
 }
@@ -87,7 +87,8 @@ void Buffer::write_to_buffer(void* data, vk::DeviceSize size, vk::DeviceSize off
  * @note Only required for non-coherent memory
  */
 void Buffer::flush(vk::DeviceSize size, vk::DeviceSize offset) {
-    device->logical_device->flushMappedMemoryRanges(vk::MappedMemoryRange(*memory, offset, size));
+    device->get_logical_device()->flushMappedMemoryRanges(
+        vk::MappedMemoryRange(*memory, offset, size));
 }
 
 /**
@@ -96,7 +97,7 @@ void Buffer::flush(vk::DeviceSize size, vk::DeviceSize offset) {
  * @note Only required for non-coherent memory
  */
 void Buffer::invalidate(vk::DeviceSize size, vk::DeviceSize offset) {
-    device->logical_device->invalidateMappedMemoryRanges(
+    device->get_logical_device()->invalidateMappedMemoryRanges(
         vk::MappedMemoryRange(*memory, offset, size));
 }
 

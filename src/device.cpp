@@ -166,4 +166,19 @@ std::uint32_t Device::find_memory_type(std::uint32_t typeFilter,
     throw std::runtime_error("failed to find suitable memory type!");
 }
 
+vk::Format Device::find_depth_format() const {
+    constexpr auto features = vk::FormatFeatureFlagBits::eDepthStencilAttachment;
+    for (const auto& format :
+         { vk::Format::eD32Sfloat, vk::Format::eD32SfloatS8Uint, vk::Format::eD24UnormS8Uint }) {
+        auto properties = physical_device->getFormatProperties(format);
+        if ((properties.optimalTilingFeatures & features) == features) {
+            return format;
+        }
+        // if ((properties.linearTilingFeatures & features) == features) {
+        //     return format;
+        // }
+    }
+    throw std::runtime_error("failed to find supported format!");
+}
+
 }  // namespace aglea

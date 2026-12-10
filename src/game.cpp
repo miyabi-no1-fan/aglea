@@ -32,8 +32,10 @@ namespace aglea {
 Game::Game()
     : window(DEFAULT_WIDTH, DEFAULT_HEIGHT, GAME_NAME, 1.0 / static_cast<double>(DEFAULT_FPS)),
       renderer(window, GAME_ASPECT_RATIO),
-      simple_render_system(renderer) {
-    load_render_systems();
+      render_system(renderer) {
+    render_system.set_light_position({ 0.f, -1.f, 0.f });
+    render_system.set_light_color({ 1.f, 1.f, 1.f, 1.f });
+    render_system.set_light_ambient_color({ 1.f, 1.f, 1.f, .02f });
     load_models();
     load_objects();
 }
@@ -47,25 +49,19 @@ void Game::play() {
         float dt = clock_step();
 
         // camera view stuff
-        controller.handle_user_movement_input(renderer.window, dt, user);
+        controller.handle_user_movement_input(window, dt, user);
         camera.set_view_yxz(user.translation, user.rotation);
-        camera.set_perspective_projection(50.f * std::numbers::pi / 180.f, renderer.aspect_ratio,
+        camera.set_perspective_projection(50.f * std::numbers::pi / 180.f, renderer.aspect_ratio(),
                                           0.1f, 100.f);
-        simple_render_system.set_projection_view(camera.get_projection() * camera.get_view());
+        render_system.set_projection_view(camera.get_projection() * camera.get_view());
 
         // render
-        auto image_index = renderer.acquire_next_frame();
-        renderer.record_command_buffer(image_index);
-        renderer.submit_frame(image_index);
+        renderer.begin_frame();
+        renderer.begin_render_pass();
+        render_system.render(objects);
+        renderer.end_render_pass();
+        renderer.end_frame();
     }
-}
-
-void Game::load_render_systems() {
-    simple_render_system.init();
-    simple_render_system.set_light_position({ 0.f, -1.f, 0.f });
-    simple_render_system.set_light_color({ 1.f, 1.f, 1.f, 1.f });
-    simple_render_system.set_light_ambient_color({ 1.f, 1.f, 1.f, .02f });
-    renderer.render_systems.push_back(&simple_render_system);
 }
 
 void Game::load_objects() {
@@ -88,7 +84,6 @@ void Game::load_objects() {
         obj->scale = { 5.f, 5.f, 5.f };
         objects[obj->get_id()] = std::move(obj);
     }
-    simple_render_system.set_objects(&objects);
 }
 
 void Game::clock_start() { previous_time_point = std::chrono::steady_clock::now(); }
@@ -110,10 +105,10 @@ static constexpr char floor_obj[] = {
 
 void Game::load_models() {
     auto smooth_vase_obj_strm = std::ispanstream(std::span(smooth_vase_obj));
-    smooth_vase_model = Model::create_model_from_file(renderer.device, smooth_vase_obj_strm);
+    smooth_vase_model = Model::create_model_from_file(renderer.get_device(), smooth_vase_obj_strm);
 
     auto floor_obj_strm = std::ispanstream(std::span(floor_obj));
-    floor_model = Model::create_model_from_file(renderer.device, floor_obj_strm);
+    floor_model = Model::create_model_from_file(renderer.get_device(), floor_obj_strm);
 }
 
 }  // namespace aglea

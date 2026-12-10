@@ -30,7 +30,7 @@
 namespace aglea {
 
 class Model {
-    Device& device;
+    const Device& device;
     Buffer vertex_buffer;
     std::optional<Buffer> index_buffer;
 
@@ -54,13 +54,14 @@ class Model {
         void load_models(std::istream& obj_file);
     };
 
-    Model(Device& device, const Builder& builder);
+    Model(const Device& device, const Builder& builder);
     ~Model();
 
     Model(const Model&) = delete;
     Model& operator=(const Model&) = delete;
 
-    static std::shared_ptr<Model> create_model_from_file(Device& device, std::istream& obj_file);
+    static std::shared_ptr<Model> create_model_from_file(const Device& device,
+                                                         std::istream& obj_file);
 
     void bind(const vk::UniqueCommandBuffer& cmd) const;
     void draw(const vk::UniqueCommandBuffer& cmd) const;

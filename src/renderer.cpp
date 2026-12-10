@@ -17,9 +17,11 @@
 */
 #include "renderer.hpp"
 
+#include <cassert>
 #include <cmath>
 #include <cstdint>
 #include <memory>
+#include <stdexcept>
 #include <utility>
 #include <vulkan/vulkan.hpp>
 
@@ -30,13 +32,13 @@
 namespace aglea {
 
 Renderer::Renderer(Window& window, float aspect_ratio)
-    : window(window), device(window), aspect_ratio(aspect_ratio) {
+    : window(window), device(window), _aspect_ratio(aspect_ratio) {
     create_swap_chain();
     create_descriptor_pool();
     create_command_buffers();
 }
 
-Renderer::~Renderer() { device.logical_device->waitIdle(); }
+Renderer::~Renderer() { device.get_logical_device()->waitIdle(); }
 
 void Renderer::create_swap_chain() {
     auto extent = window.get_extent();
@@ -44,16 +46,14 @@ void Renderer::create_swap_chain() {
         extent = window.get_extent();
         window.wait_events();
     }
-    device.logical_device->waitIdle();
+    device.get_logical_device()->waitIdle();
 
     std::unique_ptr<SwapChain> old_swap_chain = std::move(swap_chain);
     swap_chain = std::make_unique<SwapChain>(device, extent, old_swap_chain.get());
     if (old_swap_chain && !old_swap_chain->cmpeq_swap_formats(*swap_chain)) {
-        create_descriptor_pool();
-        create_command_buffers();
-        for (auto* render_system : render_systems) {
-            render_system->init();
-        }
+        // create_descriptor_pool();
+        // create_command_buffers();
+        throw std::runtime_error("swap chain format has changed");
     }
     old_swap_chain = nullptr;
 }
@@ -70,21 +70,24 @@ void Renderer::create_command_buffers() {
     command_buffers = device.create_command_buffers(SwapChain::MAX_FRAMES_IN_FLIGHT);
 }
 
-std::uint32_t Renderer::acquire_next_frame() {
-    try {
-        std::uint32_t i = swap_chain->acquire_next_image();
-        return i;
-    } catch (const vk::OutOfDateKHRError&) {
-        window.reset_window_resized_flag();
-        create_swap_chain();
-        return acquire_next_frame();
+void Renderer::acquire_next_frame() {
+    assert(!current_image_index.has_value());
+    while (!current_image_index.has_value()) {
+        try {
+            current_image_index = swap_chain->acquire_next_image();
+        } catch (const vk::OutOfDateKHRError&) {
+            window.reset_window_resized_flag();
+            create_swap_chain();
+        }
     }
 }
 
-void Renderer::submit_frame(std::uint32_t i) {
+void Renderer::submit_frame() {
+    assert(current_image_index.has_value());
     try {
         auto frame_index = swap_chain->current_frame_index();
-        auto res = swap_chain->submit_command_buffer(command_buffers[frame_index], i);
+        auto res = swap_chain->submit_command_buffer(command_buffers[frame_index],
+                                                     current_image_index.value());
         if (res == vk::Result::eSuboptimalKHR || window.was_window_resized()) {
             window.reset_window_resized_flag();
             create_swap_chain();
@@ -93,44 +96,59 @@ void Renderer::submit_frame(std::uint32_t i) {
         window.reset_window_resized_flag();
         create_swap_chain();
     }
+    current_image_index = std::nullopt;
 }
 
-void Renderer::record_command_buffer(std::uint32_t image_index) {
-    auto frame_index = swap_chain->current_frame_index();
+const vk::UniqueCommandBuffer& Renderer::get_current_command_buffer() {
+    assert(current_image_index.has_value());
+    return command_buffers[get_current_frame_index()];
+}
 
-    auto& cmd = command_buffers[frame_index];
-    cmd->begin(vk::CommandBufferBeginInfo());
+std::uint32_t Renderer::get_current_frame_index() {
+    assert(current_image_index.has_value());
+    return swap_chain->current_frame_index();
+}
 
-    for (auto* render_system : render_systems) {
-        render_system->pre(cmd);
-    }
+void Renderer::begin_frame() {
+    assert(!current_image_index.has_value());
+    acquire_next_frame();
+    get_current_command_buffer()->begin(vk::CommandBufferBeginInfo());
+}
+
+void Renderer::end_frame() {
+    assert(current_image_index.has_value());
+    get_current_command_buffer()->end();
+    submit_frame();
+}
+
+void Renderer::begin_render_pass() {
+    assert(current_image_index.has_value());
 
     vk::ClearValue clear_values[2];
     clear_values[0].color = vk::ClearColorValue(0.0f, 0.0f, 0.0f, 0.0f);
     clear_values[1].depthStencil = vk::ClearDepthStencilValue(1.0f, 0);
 
-    cmd->beginRenderPass(
-        vk::RenderPassBeginInfo(
-            *swap_chain->get_render_pass(), *swap_chain->get_frame_buffer(image_index),
-            vk::Rect2D({ 0, 0 }, swap_chain->get_swap_chain_extent()), clear_values),
+    get_current_command_buffer()->beginRenderPass(
+        vk::RenderPassBeginInfo(*swap_chain->get_render_pass(),
+                                *swap_chain->get_frame_buffer(current_image_index.value()),
+                                vk::Rect2D({ 0, 0 }, swap_chain->get_swap_chain_extent()),
+                                clear_values),
         vk::SubpassContents::eInline);
 
-    letterbox(cmd);
+    letterbox(get_current_command_buffer());
+}
 
-    for (auto* render_system : render_systems) {
-        render_system->draw(cmd);
-    }
-
-    cmd->endRenderPass();
-    cmd->end();
+void Renderer::end_render_pass() {
+    assert(current_image_index.has_value());
+    get_current_command_buffer()->endRenderPass();
 }
 
 void Renderer::letterbox(const vk::UniqueCommandBuffer& cmd) const {
     const auto w = static_cast<float>(swap_chain->width());
     const auto h = static_cast<float>(swap_chain->height());
 
-    const auto vpW = std::round(std::min(w, h * aspect_ratio));
-    const auto vpH = std::round(std::min(h, w / aspect_ratio));
+    const auto vpW = std::round(std::min(w, h * aspect_ratio()));
+    const auto vpH = std::round(std::min(h, w / aspect_ratio()));
     const auto vpX = std::round((w - vpW) * 0.5f);
     const auto vpY = std::round((h - vpH) * 0.5f);
 

@@ -41,14 +41,14 @@
 
 namespace aglea {
 
-Model::Model(Device& device, const Builder& builder) : device(device) {
+Model::Model(const Device& device, const Builder& builder) : device(device) {
     create_vertex_buffers(builder.vertices);
     create_index_buffers(builder.indices);
 }
 
 Model::~Model() {}
 
-std::shared_ptr<Model> Model::create_model_from_file(Device& device, std::istream& obj_file) {
+std::shared_ptr<Model> Model::create_model_from_file(const Device& device, std::istream& obj_file) {
     Builder builder{};
     builder.load_models(obj_file);
     return std::make_shared<Model>(device, builder);
