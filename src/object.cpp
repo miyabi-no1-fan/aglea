@@ -24,7 +24,11 @@
 namespace aglea {
 
 static Object::Id global_id = 0;
-Object::Object() { id = ++global_id; }
+Object Object::create_object() {
+    Object obj;
+    obj.id = ++global_id;
+    return obj;
+}
 
 void Object::draw(const vk::UniqueCommandBuffer& cmd) {
     model->bind(cmd);

@@ -20,7 +20,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
-#include <memory>
 #include <numbers>
 #include <span>
 #include <spanstream>
@@ -96,7 +95,7 @@ void Game::play() {
                                { *global_descriptor_set_layout.get_descriptor_set_layout() },
                                renderer.render_pass());
 
-    Object user;
+    auto user = Object::create_object();
     Camera camera;
     Controller controller;
 
@@ -148,23 +147,23 @@ void Game::play() {
 
 void Game::load_objects() {
     {
-        auto obj = std::make_unique<Object>();
-        obj->model = smooth_vase_model;
-        obj->translation = { 1.f, .0f, .0f };
-        objects[obj->get_id()] = std::move(obj);
+        auto obj = Object::create_object();
+        obj.model = smooth_vase_model;
+        obj.translation = { 1.f, .0f, .0f };
+        objects.emplace(obj.get_id(), std::move(obj));
     }
     {
-        auto obj = std::make_unique<Object>();
-        obj->model = smooth_vase_model;
-        obj->translation = { -1.f, .0f, .0f };
-        objects[obj->get_id()] = std::move(obj);
+        auto obj = Object::create_object();
+        obj.model = smooth_vase_model;
+        obj.translation = { -1.f, .0f, .0f };
+        objects.emplace(obj.get_id(), std::move(obj));
     }
     {
-        auto obj = std::make_unique<Object>();
-        obj->model = floor_model;
-        obj->translation = { .0f, .0f, .0f };
-        obj->scalar = { 5.f, 5.f, 5.f };
-        objects[obj->get_id()] = std::move(obj);
+        auto obj = Object::create_object();
+        obj.model = floor_model;
+        obj.translation = { .0f, .0f, .0f };
+        obj.scalar = { 5.f, 5.f, 5.f };
+        objects.emplace(obj.get_id(), std::move(obj));
     }
 }
 

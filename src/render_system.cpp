@@ -18,7 +18,6 @@
 #include "render_system.hpp"
 
 #include <cstdint>
-#include <memory>
 #include <span>
 #include <vulkan/vulkan.hpp>
 
@@ -62,14 +61,14 @@ void RenderSystem::render(FrameInfo& frame_info) {
         auto&& obj = kv.second;
 
         PushConstant push_constant{
-            .model_matrix = obj->model_matrix(),
-            .normal_matrix = obj->normal_matrix(),
+            .model_matrix = obj.model_matrix(),
+            .normal_matrix = obj.normal_matrix(),
         };
 
         cmd->pushConstants(*pipeline_layout, vk::ShaderStageFlagBits::eAllGraphics, 0,
                            sizeof(push_constant), &push_constant);
 
-        obj->draw(cmd);
+        obj.draw(cmd);
     }
 }
 

@@ -28,13 +28,14 @@ namespace aglea {
 
 struct Object {
     using Id = std::uint64_t;
-    using Map = std::unordered_map<Id, std::unique_ptr<Object>>;
+    using Map = std::unordered_map<Id, Object>;
 
-    Object();
     Object(const Object&) = delete;
     Object& operator=(const Object&) = delete;
     Object(Object&&) noexcept = default;
     Object& operator=(Object&&) noexcept = default;
+
+    static Object create_object();
 
     std::shared_ptr<Model> model;
     vec3 rotation;
@@ -45,9 +46,10 @@ struct Object {
     mat4x4 normal_matrix() const;
     void draw(const vk::UniqueCommandBuffer& cmd);
 
-    Id get_id() const { return this->id; }
+    Id get_id() const { return id; }
 
    private:
+    Object() = default;
     Id id;
 };
 
