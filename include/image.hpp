@@ -74,8 +74,8 @@ class Image {
 template <typename F>
 static Image staging_image(const Device& device, vk::ImageType type, vk::Format format,
                            vk::Extent3D extent, vk::ImageUsageFlags usage_flags,
-                           vk::MemoryPropertyFlags memory_property_flags, vk::ImageLayout layout,
-                           F&& f) {
+                           vk::MemoryPropertyFlags memory_property_flags,
+                           std::optional<vk::ImageLayout> layout, F&& f) {
     Buffer staged(
         device, 1, Image::get_image_size(format, extent), vk::BufferUsageFlagBits::eTransferSrc,
         vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent);
@@ -101,14 +101,17 @@ static Image staging_image(const Device& device, vk::ImageType type, vk::Format 
                 0, 0, 0, vk::ImageSubresourceLayers(vk::ImageAspectFlagBits::eColor, 0, 0, 1),
                 vk::Offset3D(0, 0, 0), image.get_extent()));
 
-        vk::ImageMemoryBarrier image_after(
-            vk::AccessFlagBits::eTransferWrite, vk::AccessFlagBits::eNone,
-            vk::ImageLayout::eTransferDstOptimal, layout, device.get_graphics_family_index(),
-            device.get_graphics_family_index(), *image.get_image(),
-            vk::ImageSubresourceRange(vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1));
+        if (layout.has_value()) {
+            vk::ImageMemoryBarrier image_after(
+                vk::AccessFlagBits::eTransferWrite, vk::AccessFlagBits::eNone,
+                vk::ImageLayout::eTransferDstOptimal, layout.value(),
+                device.get_graphics_family_index(), device.get_graphics_family_index(),
+                *image.get_image(),
+                vk::ImageSubresourceRange(vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1));
 
-        cmd->pipelineBarrier(vk::PipelineStageFlagBits::eTransfer,
-                             vk::PipelineStageFlagBits::eBottomOfPipe, {}, {}, {}, image_after);
+            cmd->pipelineBarrier(vk::PipelineStageFlagBits::eTransfer,
+                                 vk::PipelineStageFlagBits::eBottomOfPipe, {}, {}, {}, image_after);
+        }
     });
     return image;
 }
