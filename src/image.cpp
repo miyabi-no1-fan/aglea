@@ -19,6 +19,7 @@
 
 #include <cstdint>
 #include <vulkan/vulkan.hpp>
+#include <vulkan/vulkan_format_traits.hpp>
 
 namespace aglea {
 
@@ -90,6 +91,17 @@ void Image::invalidate(vk::DeviceSize size, vk::DeviceSize offset) {
 vk::DescriptorImageInfo Image::descriptor_info(vk::ImageLayout layout,
                                                const vk::UniqueSampler& sampler) {
     return vk::DescriptorImageInfo(*sampler, *view, layout);
+}
+
+template <typename A, typename B = A, typename C = A>
+static inline constexpr C div_ceil(const A& a, const B& b) {
+    return (a / b) + (a % b != 0);
+}
+
+vk::DeviceSize Image::get_image_size(vk::Format format, vk::Extent3D extent) {
+    auto be = vk::blockExtent(format);
+    return vk::DeviceSize(vk::blockSize(format)) * div_ceil(extent.width, be[0]) *
+           div_ceil(extent.height, be[1]) * div_ceil(extent.depth, be[2]);
 }
 
 };  // namespace aglea
