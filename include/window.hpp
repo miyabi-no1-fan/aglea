@@ -26,7 +26,7 @@
 namespace aglea {
 
 class Window {
-    GLFWwindow* window;
+    GLFWwindow* window = nullptr;
     std::uint32_t width;
     std::uint32_t height;
     std::string name;

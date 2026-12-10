@@ -38,9 +38,10 @@ static constexpr const char* GAME_NAME = "aglea";
 
 class Game {
     Window window;
+    Device device;
     Renderer renderer;
     RenderSystem render_system;
-    Object::Map objects;
+
     Object user;
     Camera camera;
     Controller controller;
@@ -50,11 +51,17 @@ class Game {
 
     std::shared_ptr<Model> smooth_vase_model;
     std::shared_ptr<Model> floor_model;
+    Object::Map objects;
 
    public:
     Game();
-    ~Game() { renderer.get_device().get_logical_device()->waitIdle(); }
+    ~Game() { device.get_logical_device()->waitIdle(); }
     void play();
+
+    Game(const Game&) = delete;
+    Game& operator=(const Game&) = delete;
+    Game(Game&&) noexcept = delete;
+    Game& operator=(Game&&) noexcept = delete;
 
    private:
     void load_models();

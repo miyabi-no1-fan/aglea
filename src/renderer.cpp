@@ -20,64 +20,65 @@
 #include <cassert>
 #include <cmath>
 #include <cstdint>
-#include <memory>
 #include <stdexcept>
 #include <utility>
 #include <vulkan/vulkan.hpp>
 
 #include "descriptors.hpp"
+#include "device.hpp"
 #include "swap_chain.hpp"
 #include "window.hpp"
 
 namespace aglea {
 
-Renderer::Renderer(Window& window, float aspect_ratio)
-    : window(window), device(window), _aspect_ratio(aspect_ratio) {
+Renderer::Renderer(Window& window, Device& device, float aspect_ratio)
+    : window(&window), device(&device), _aspect_ratio(aspect_ratio) {
     create_swap_chain();
     create_descriptor_pool();
     create_command_buffers();
 }
 
-Renderer::~Renderer() { device.get_logical_device()->waitIdle(); }
+Renderer::~Renderer() { device->get_logical_device()->waitIdle(); }
 
-void Renderer::create_swap_chain() {
-    auto extent = window.get_extent();
+void Renderer::create_swap_chain() { swap_chain = SwapChain(*device, window->get_extent()); }
+
+void Renderer::create_descriptor_pool() {
+    descriptor_pool =
+        DescriptorPool::Builder()
+            .set_max_sets(SwapChain::MAX_FRAMES_IN_FLIGHT)
+            .add_pool_size(vk::DescriptorType::eUniformBuffer, SwapChain::MAX_FRAMES_IN_FLIGHT)
+            .build(*device);
+}
+
+void Renderer::create_command_buffers() {
+    command_buffers = device->create_command_buffers(SwapChain::MAX_FRAMES_IN_FLIGHT);
+}
+
+void Renderer::recreate_swap_chain() {
+    auto extent = window->get_extent();
     while (extent.width == 0 || extent.height == 0) {
-        extent = window.get_extent();
-        window.wait_events();
+        extent = window->get_extent();
+        window->wait_events();
     }
-    device.get_logical_device()->waitIdle();
+    device->get_logical_device()->waitIdle();
 
-    std::unique_ptr<SwapChain> old_swap_chain = std::move(swap_chain);
-    swap_chain = std::make_unique<SwapChain>(device, extent, old_swap_chain.get());
-    if (old_swap_chain && !old_swap_chain->cmpeq_swap_formats(*swap_chain)) {
+    SwapChain old_swap_chain = std::move(swap_chain);
+    swap_chain = SwapChain(*device, extent, &old_swap_chain);
+    if (!old_swap_chain.cmpeq_swap_formats(swap_chain)) {
         // create_descriptor_pool();
         // create_command_buffers();
         throw std::runtime_error("swap chain format has changed");
     }
-    old_swap_chain = nullptr;
-}
-
-void Renderer::create_descriptor_pool() {
-    descriptor_pool =
-        DescriptorPool::Builder(device)
-            .set_max_sets(SwapChain::MAX_FRAMES_IN_FLIGHT)
-            .add_pool_size(vk::DescriptorType::eUniformBuffer, SwapChain::MAX_FRAMES_IN_FLIGHT)
-            .build();
-}
-
-void Renderer::create_command_buffers() {
-    command_buffers = device.create_command_buffers(SwapChain::MAX_FRAMES_IN_FLIGHT);
 }
 
 void Renderer::acquire_next_frame() {
     assert(!current_image_index.has_value());
     while (!current_image_index.has_value()) {
         try {
-            current_image_index = swap_chain->acquire_next_image();
+            current_image_index = swap_chain.acquire_next_image();
         } catch (const vk::OutOfDateKHRError&) {
-            window.reset_window_resized_flag();
-            create_swap_chain();
+            window->reset_window_resized_flag();
+            recreate_swap_chain();
         }
     }
 }
@@ -85,28 +86,28 @@ void Renderer::acquire_next_frame() {
 void Renderer::submit_frame() {
     assert(current_image_index.has_value());
     try {
-        auto frame_index = swap_chain->current_frame_index();
-        auto res = swap_chain->submit_command_buffer(command_buffers[frame_index],
-                                                     current_image_index.value());
-        if (res == vk::Result::eSuboptimalKHR || window.was_window_resized()) {
-            window.reset_window_resized_flag();
-            create_swap_chain();
+        auto frame_index = swap_chain.current_frame_index();
+        auto res = swap_chain.submit_command_buffer(command_buffers[frame_index],
+                                                    current_image_index.value());
+        if (res == vk::Result::eSuboptimalKHR || window->was_window_resized()) {
+            window->reset_window_resized_flag();
+            recreate_swap_chain();
         }
     } catch (const vk::OutOfDateKHRError&) {
-        window.reset_window_resized_flag();
-        create_swap_chain();
+        window->reset_window_resized_flag();
+        recreate_swap_chain();
     }
     current_image_index = std::nullopt;
 }
 
-const vk::UniqueCommandBuffer& Renderer::get_current_command_buffer() {
+const vk::UniqueCommandBuffer& Renderer::get_current_command_buffer() const {
     assert(current_image_index.has_value());
     return command_buffers[get_current_frame_index()];
 }
 
-std::uint32_t Renderer::get_current_frame_index() {
+std::uint32_t Renderer::get_current_frame_index() const {
     assert(current_image_index.has_value());
-    return swap_chain->current_frame_index();
+    return swap_chain.current_frame_index();
 }
 
 void Renderer::begin_frame() {
@@ -129,9 +130,9 @@ void Renderer::begin_render_pass() {
     clear_values[1].depthStencil = vk::ClearDepthStencilValue(1.0f, 0);
 
     get_current_command_buffer()->beginRenderPass(
-        vk::RenderPassBeginInfo(*swap_chain->get_render_pass(),
-                                *swap_chain->get_frame_buffer(current_image_index.value()),
-                                vk::Rect2D({ 0, 0 }, swap_chain->get_swap_chain_extent()),
+        vk::RenderPassBeginInfo(*swap_chain.get_render_pass(),
+                                *swap_chain.get_frame_buffer(current_image_index.value()),
+                                vk::Rect2D({ 0, 0 }, swap_chain.get_swap_chain_extent()),
                                 clear_values),
         vk::SubpassContents::eInline);
 
@@ -144,8 +145,8 @@ void Renderer::end_render_pass() {
 }
 
 void Renderer::letterbox(const vk::UniqueCommandBuffer& cmd) const {
-    const auto w = static_cast<float>(swap_chain->width());
-    const auto h = static_cast<float>(swap_chain->height());
+    const auto w = static_cast<float>(swap_chain.width());
+    const auto h = static_cast<float>(swap_chain.height());
 
     const auto vpW = std::round(std::min(w, h * aspect_ratio()));
     const auto vpH = std::round(std::min(h, w / aspect_ratio()));

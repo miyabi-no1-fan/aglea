@@ -17,6 +17,7 @@
 */
 #pragma once
 #include <cstdint>
+#include <optional>
 #include <vulkan/vulkan.hpp>
 
 #include "device.hpp"
@@ -24,6 +25,17 @@
 namespace aglea {
 
 class Buffer {
+    const Device* device = nullptr;  // static lifetime
+    std::optional<void*> mapped = std::nullopt;
+    vk::UniqueBuffer buffer;
+    vk::UniqueDeviceMemory memory;
+    vk::DeviceSize buffer_size;
+    std::uint32_t instance_count;
+    vk::DeviceSize instance_size;
+    vk::DeviceSize alignment_size;
+    vk::BufferUsageFlags usage_flags;
+    vk::MemoryPropertyFlags memory_property_flags;
+
    public:
     Buffer() = default;
     Buffer(const Device& device, vk::DeviceSize instance_size, std::uint32_t instance_count,
@@ -33,9 +45,8 @@ class Buffer {
 
     Buffer(const Buffer&) = delete;
     Buffer& operator=(const Buffer&) = delete;
-
     Buffer(Buffer&&) noexcept = default;
-    Buffer& operator=(Buffer&&) = default;
+    Buffer& operator=(Buffer&&) noexcept = default;
 
     void map(vk::DeviceSize size = vk::WholeSize, vk::DeviceSize offset = 0);
     void unmap();
@@ -44,19 +55,19 @@ class Buffer {
                          vk::DeviceSize offset = 0);
     void flush(vk::DeviceSize size = vk::WholeSize, vk::DeviceSize offset = 0);
     vk::DescriptorBufferInfo descriptor_info(vk::DeviceSize size = vk::WholeSize,
-                                             vk::DeviceSize offset = 0);
+                                             vk::DeviceSize offset = 0) const;
     void invalidate(vk::DeviceSize size = vk::WholeSize, vk::DeviceSize offset = 0);
 
     void write_to_index(void* data, int index);
     void flush_index(int index);
-    vk::DescriptorBufferInfo index_descriptor_info(int index);
+    vk::DescriptorBufferInfo index_descriptor_info(int index) const;
     void invalidate_index(int index);
 
     const vk::UniqueBuffer& get_buffer() const { return buffer; }
-    void* get_mapped_memory() const { return mapped; }
+    void* get_mapped_memory() const { return mapped.value(); }
     std::uint32_t get_instance_count() const { return instance_count; }
     vk::DeviceSize get_instance_size() const { return instance_size; }
-    vk::DeviceSize get_alignment_size() const { return instance_size; }
+    vk::DeviceSize get_alignment_size() const { return alignment_size; }
     vk::BufferUsageFlags get_usage_flags() const { return usage_flags; }
     vk::MemoryPropertyFlags get_memory_property_flags() const { return memory_property_flags; }
     vk::DeviceSize get_buffer_size() const { return buffer_size; }
@@ -64,18 +75,6 @@ class Buffer {
    private:
     static vk::DeviceSize get_alignment(vk::DeviceSize instance_size,
                                         vk::DeviceSize min_offset_alignment);
-
-    const Device* device = nullptr;
-    void* mapped = nullptr;
-    vk::UniqueBuffer buffer;
-    vk::UniqueDeviceMemory memory;
-
-    vk::DeviceSize buffer_size;
-    std::uint32_t instance_count;
-    vk::DeviceSize instance_size;
-    vk::DeviceSize alignment_size;
-    vk::BufferUsageFlags usage_flags;
-    vk::MemoryPropertyFlags memory_property_flags;
 };
 
 // F(void*)

@@ -30,16 +30,12 @@ struct GraphicsPipelineConfigInfo {
     vk::PipelineRasterizationStateCreateInfo rasterization;
     vk::PipelineMultisampleStateCreateInfo multisample;
     vk::PipelineColorBlendAttachmentState color_blend_attachment;
+    // don't touch color_blend.pAttachments, pipeline constructor will handle it
     vk::PipelineColorBlendStateCreateInfo color_blend;
     vk::PipelineDepthStencilStateCreateInfo depth_stencil;
     std::vector<vk::DynamicState> dynamic_state_enables;
+    // don't touch dynamic_state, pipeline constructor will handle it
     vk::PipelineDynamicStateCreateInfo dynamic_state;
-
-    GraphicsPipelineConfigInfo() {}
-    GraphicsPipelineConfigInfo(const GraphicsPipelineConfigInfo&) = delete;
-    GraphicsPipelineConfigInfo& operator=(const GraphicsPipelineConfigInfo&) = delete;
-    GraphicsPipelineConfigInfo(GraphicsPipelineConfigInfo&&) = default;
-    GraphicsPipelineConfigInfo& operator=(GraphicsPipelineConfigInfo&&) = default;
 };
 
 class GraphicsPipeline {
@@ -48,18 +44,20 @@ class GraphicsPipeline {
     vk::UniqueShaderModule fragment_shader_module;
 
    public:
+    GraphicsPipeline() = default;
     GraphicsPipeline(const Device& device, const vk::UniquePipelineLayout& pipeline_layout,
                      const vk::UniqueRenderPass& render_pass, std::uint32_t subpass,
                      std::span<const std::uint32_t> vertex_shader_code,
                      std::span<const std::uint32_t> fragment_shader_code,
-                     const GraphicsPipelineConfigInfo& config);
+                     GraphicsPipelineConfigInfo config);
 
     GraphicsPipeline(const GraphicsPipeline&) = delete;
     GraphicsPipeline& operator=(const GraphicsPipeline&) = delete;
+    GraphicsPipeline(GraphicsPipeline&&) noexcept = default;
+    GraphicsPipeline& operator=(GraphicsPipeline&&) noexcept = default;
 
     static GraphicsPipelineConfigInfo default_config();
-
-    void bind(const vk::UniqueCommandBuffer& command_buffer);
+    void bind(const vk::UniqueCommandBuffer& command_buffer) const;
 };
 
 }  // namespace aglea

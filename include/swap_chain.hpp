@@ -25,6 +25,8 @@
 namespace aglea {
 
 class SwapChain {
+    const Device* device = nullptr;  // static lifetime
+
     vk::Format swap_chain_image_format;
     vk::Format swap_chain_depth_format;
     vk::Extent2D swap_chain_extent;
@@ -37,7 +39,6 @@ class SwapChain {
     std::vector<vk::Image> swap_chain_images;
     std::vector<vk::UniqueImageView> swap_chain_image_views;
 
-    const Device& device;
     vk::Extent2D window_extent;
 
     vk::UniqueSwapchainKHR swap_chain;
@@ -51,10 +52,13 @@ class SwapChain {
    public:
     static constexpr int MAX_FRAMES_IN_FLIGHT = 2;
 
+    SwapChain() = default;
     SwapChain(const Device& device, vk::Extent2D extent, const SwapChain* old_swap_chain = nullptr);
 
     SwapChain(const SwapChain&) = delete;
     SwapChain& operator=(const SwapChain&) = delete;
+    SwapChain(SwapChain&&) noexcept = default;
+    SwapChain& operator=(SwapChain&&) noexcept = default;
 
     const vk::UniqueFramebuffer& get_frame_buffer(int index) const { return frame_buffers[index]; }
     std::size_t current_frame_index() const { return current_frame; }

@@ -24,15 +24,19 @@
 #include <span>
 #include <spanstream>
 
+#include "device.hpp"
 #include "model.hpp"
 #include "object.hpp"
+#include "render_system.hpp"
+#include "renderer.hpp"
 
 namespace aglea {
 
 Game::Game()
     : window(DEFAULT_WIDTH, DEFAULT_HEIGHT, GAME_NAME, 1.0 / static_cast<double>(DEFAULT_FPS)),
-      renderer(window, GAME_ASPECT_RATIO),
-      render_system(renderer) {
+      device(window),
+      renderer(window, device, GAME_ASPECT_RATIO),
+      render_system(device, renderer) {
     render_system.set_light_position({ 0.f, -1.f, 0.f });
     render_system.set_light_color({ 1.f, 1.f, 1.f, 1.f });
     render_system.set_light_ambient_color({ 1.f, 1.f, 1.f, .02f });
@@ -58,7 +62,7 @@ void Game::play() {
         // render
         renderer.begin_frame();
         renderer.begin_render_pass();
-        render_system.render(objects);
+        render_system.render(renderer, objects);
         renderer.end_render_pass();
         renderer.end_frame();
     }
@@ -105,10 +109,10 @@ static constexpr char floor_obj[] = {
 
 void Game::load_models() {
     auto smooth_vase_obj_strm = std::ispanstream(std::span(smooth_vase_obj));
-    smooth_vase_model = Model::create_model_from_file(renderer.get_device(), smooth_vase_obj_strm);
+    smooth_vase_model = Model::create_model_from_file(device, smooth_vase_obj_strm);
 
     auto floor_obj_strm = std::ispanstream(std::span(floor_obj));
-    floor_model = Model::create_model_from_file(renderer.get_device(), floor_obj_strm);
+    floor_model = Model::create_model_from_file(device, floor_obj_strm);
 }
 
 }  // namespace aglea

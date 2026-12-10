@@ -24,11 +24,13 @@
 #include <vector>
 #include <vulkan/vulkan.hpp>
 
+#include "window.hpp"
+
 namespace aglea {
 
-Device::Device(const Window& window) : window{ window } {
+Device::Device(const Window& window) {
     create_instance();
-    create_surface();
+    create_surface(window);
     pick_physical_device();
     create_logical_device();
     create_command_pool();
@@ -52,7 +54,9 @@ std::vector<const char*> Device::get_required_extensions() {
     return extensions;
 }
 
-void Device::create_surface() { surface = window.create_window_surface(instance); }
+void Device::create_surface(const Window& window) {
+    surface = window.create_window_surface(instance);
+}
 
 void Device::pick_physical_device() {
     for (const auto& device : instance->enumeratePhysicalDevices()) {

@@ -39,8 +39,6 @@ class Device {
 
     const std::vector<const char*> device_extensions = { vk::KHRSwapchainExtensionName };
 
-    const Window& window;
-
     vk::ApplicationInfo app_info{
         nullptr,          vk::makeApiVersion(0, 0, 0, 0), nullptr, vk::makeApiVersion(0, 0, 0, 0),
         vk::ApiVersion10,
@@ -61,8 +59,8 @@ class Device {
 
     Device(const Device&) = delete;
     Device& operator=(const Device&) = delete;
-    Device(Device&&) = delete;
-    Device& operator=(Device&&) = delete;
+    Device(Device&&) noexcept = delete;
+    Device& operator=(Device&&) noexcept = delete;
 
     const vk::UniqueDevice& get_logical_device() const { return logical_device; }
     std::uint32_t get_graphics_family_index() const { return graphics_family_index; }
@@ -106,7 +104,7 @@ class Device {
 
    private:
     void create_instance();
-    void create_surface();
+    void create_surface(const Window& window);
     void pick_physical_device();
     void create_logical_device();
     void create_command_pool();

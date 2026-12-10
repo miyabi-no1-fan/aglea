@@ -16,6 +16,7 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 #pragma once
+#include <optional>
 
 #include "object.hpp"
 #include "window.hpp"
@@ -23,8 +24,8 @@
 namespace aglea {
 
 class Controller {
-    double prev_cursor_xpos;
-    double prev_cursor_ypos;
+    std::optional<double> prev_cursor_xpos;
+    std::optional<double> prev_cursor_ypos;
 
     float move_speed = 3.f;
     float cursor_speed = 0.05f;

@@ -61,21 +61,22 @@ Buffer::~Buffer() { unmap(); }
  * @param offset (Optional) Byte offset from beginning
  */
 void Buffer::map(vk::DeviceSize size, vk::DeviceSize offset) {
+    if (mapped.has_value()) return;
     mapped = static_cast<void*>(device->get_logical_device()->mapMemory(*memory, offset, size));
 }
 
 void Buffer::unmap() {
-    if (mapped) {
+    if (mapped.has_value()) {
         device->get_logical_device()->unmapMemory(*memory);
-        mapped = nullptr;
+        mapped = std::nullopt;
     }
 }
 
 void Buffer::write_to_buffer(void* data, vk::DeviceSize size, vk::DeviceSize offset) {
     if (size == vk::WholeSize) {
-        memcpy(mapped, data, buffer_size);
+        memcpy(mapped.value(), data, buffer_size);
     } else {
-        char* memOffset = (char*)mapped;
+        char* memOffset = static_cast<char*>(mapped.value());
         memOffset += offset;
         memcpy(memOffset, data, size);
     }
@@ -104,7 +105,7 @@ void Buffer::invalidate(vk::DeviceSize size, vk::DeviceSize offset) {
 /**
  * Create a buffer info descriptor
  */
-vk::DescriptorBufferInfo Buffer::descriptor_info(vk::DeviceSize size, vk::DeviceSize offset) {
+vk::DescriptorBufferInfo Buffer::descriptor_info(vk::DeviceSize size, vk::DeviceSize offset) const {
     return vk::DescriptorBufferInfo(*buffer, offset, size);
 }
 
@@ -123,7 +124,7 @@ void Buffer::flush_index(int index) { return flush(alignment_size, index * align
 /**
  * Create a buffer info descriptor
  */
-vk::DescriptorBufferInfo Buffer::index_descriptor_info(int index) {
+vk::DescriptorBufferInfo Buffer::index_descriptor_info(int index) const {
     return descriptor_info(alignment_size, index * alignment_size);
 }
 

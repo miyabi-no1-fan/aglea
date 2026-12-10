@@ -19,7 +19,6 @@
 
 #include <cassert>
 #include <cstdint>
-#include <memory>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -38,8 +37,8 @@ DescriptorSetLayout::Builder& DescriptorSetLayout::Builder::add_binding(
     return *this;
 }
 
-std::unique_ptr<DescriptorSetLayout> DescriptorSetLayout::Builder::build() const {
-    return std::make_unique<DescriptorSetLayout>(device, bindings);
+DescriptorSetLayout DescriptorSetLayout::Builder::build(const Device& device) const {
+    return DescriptorSetLayout(device, bindings);
 }
 
 // *************** Descriptor Set Layout *********************
@@ -73,8 +72,8 @@ DescriptorPool::Builder& DescriptorPool::Builder::set_max_sets(std::uint32_t cou
     return *this;
 }
 
-std::unique_ptr<DescriptorPool> DescriptorPool::Builder::build() const {
-    return std::make_unique<DescriptorPool>(device, max_sets, pool_flags, pool_sizes);
+DescriptorPool DescriptorPool::Builder::build(const Device& device) const {
+    return DescriptorPool(device, max_sets, pool_flags, pool_sizes);
 }
 
 // *************** Descriptor Pool *********************
@@ -82,7 +81,7 @@ std::unique_ptr<DescriptorPool> DescriptorPool::Builder::build() const {
 DescriptorPool::DescriptorPool(const Device& device, std::uint32_t max_sets,
                                vk::DescriptorPoolCreateFlags pool_flags,
                                const std::vector<vk::DescriptorPoolSize>& pool_sizes)
-    : device{ device } {
+    : device(&device) {
     descriptor_pool =
         device.get_logical_device()->createDescriptorPoolUnique(vk::DescriptorPoolCreateInfo(
             pool_flags | vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet, max_sets,
@@ -91,30 +90,26 @@ DescriptorPool::DescriptorPool(const Device& device, std::uint32_t max_sets,
 
 vk::UniqueDescriptorSet DescriptorPool::allocate_descriptor_set(
     const vk::UniqueDescriptorSetLayout& descriptor_set_layout) const {
-    return std::move(device.get_logical_device()->allocateDescriptorSetsUnique(
+    return std::move(device->get_logical_device()->allocateDescriptorSetsUnique(
         vk::DescriptorSetAllocateInfo(*descriptor_pool, *descriptor_set_layout))[0]);
 }
 
 void DescriptorPool::free_descriptor_set(const std::vector<vk::DescriptorSet>& descriptors) const {
-    device.get_logical_device()->freeDescriptorSets(*descriptor_pool, descriptors);
+    device->get_logical_device()->freeDescriptorSets(*descriptor_pool, descriptors);
 }
 
-void DescriptorPool::reset_pool() {
-    device.get_logical_device()->resetDescriptorPool(*descriptor_pool);
+void DescriptorPool::reset_pool() const {
+    device->get_logical_device()->resetDescriptorPool(*descriptor_pool);
 }
 
 // *************** Descriptor Writer *********************
 
-DescriptorWriter::DescriptorWriter(const Device& device, const DescriptorSetLayout& set_layout,
-                                   const DescriptorPool& pool)
-    : device(device), set_layout(set_layout), pool(pool) {}
-
 DescriptorWriter& DescriptorWriter::write_buffer(std::uint32_t binding,
                                                  vk::DescriptorBufferInfo buffer_info,
                                                  std::optional<vk::BufferView> buffer_view) {
-    assert(set_layout.bindings.count(binding) == 1 && "Layout does not contain specified binding");
-    assert(set_layout.bindings.find(binding)->second.descriptorCount == 1 &&
-           "Binding single descriptor info, but binding expects multiple");
+    // assert(set_layout.bindings.count(binding) == 1 && "Layout does not contain specified
+    // binding"); assert(set_layout.bindings.find(binding)->second.descriptorCount == 1 &&
+    //        "Binding single descriptor info, but binding expects multiple");
     write_infos.push_back(WriteInfo{
         binding,
         std::pair(buffer_info, buffer_view),
@@ -124,9 +119,9 @@ DescriptorWriter& DescriptorWriter::write_buffer(std::uint32_t binding,
 
 DescriptorWriter& DescriptorWriter::write_image(std::uint32_t binding,
                                                 vk::DescriptorImageInfo image_info) {
-    assert(set_layout.bindings.count(binding) == 1 && "Layout does not contain specified binding");
-    assert(set_layout.bindings.find(binding)->second.descriptorCount == 1 &&
-           "Binding single descriptor info, but binding expects multiple");
+    // assert(set_layout.bindings.count(binding) == 1 && "Layout does not contain specified
+    // binding"); assert(set_layout.bindings.find(binding)->second.descriptorCount == 1 &&
+    //        "Binding single descriptor info, but binding expects multiple");
     write_infos.push_back(WriteInfo{
         binding,
         image_info,
@@ -134,14 +129,16 @@ DescriptorWriter& DescriptorWriter::write_image(std::uint32_t binding,
     return *this;
 }
 
-vk::UniqueDescriptorSet DescriptorWriter::build() {
+vk::UniqueDescriptorSet DescriptorWriter::build(const Device& device, const DescriptorPool& pool,
+                                                const DescriptorSetLayout& set_layout) {
     vk::UniqueDescriptorSet set =
         pool.allocate_descriptor_set(set_layout.get_descriptor_set_layout());
-    overwrite(set);
+    overwrite(device, set, set_layout);
     return set;
 }
 
-void DescriptorWriter::overwrite(const vk::UniqueDescriptorSet& set) {
+void DescriptorWriter::overwrite(const Device& device, const vk::UniqueDescriptorSet& set,
+                                 const DescriptorSetLayout& set_layout) {
     std::vector<vk::WriteDescriptorSet> writes{};
     for (auto&& info : write_infos) {
         if (auto* bufferInfo = std::get_if<0>(&info.descriptor_info)) {

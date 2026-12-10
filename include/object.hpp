@@ -33,11 +33,10 @@ class Object {
 
     Object();
     ~Object() = default;
-
     Object(const Object&) = delete;
     Object& operator=(const Object&) = delete;
-    Object(Object&&) = default;
-    Object& operator=(Object&&) = default;
+    Object(Object&&) noexcept = default;
+    Object& operator=(Object&&) noexcept = default;
 
     std::shared_ptr<Model> model;
     vec3 rotation;

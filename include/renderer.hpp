@@ -17,7 +17,6 @@
 */
 #pragma once
 #include <cstdint>
-#include <memory>
 #include <optional>
 #include <vector>
 #include <vulkan/vulkan.hpp>
@@ -30,33 +29,33 @@
 namespace aglea {
 
 class Renderer {
-    Window& window;
-    Device device;
-    std::unique_ptr<SwapChain> swap_chain;
+    Window* window = nullptr;  // static lifetime
+    Device* device = nullptr;  // static lifetime
+    SwapChain swap_chain;
     std::vector<vk::UniqueCommandBuffer> command_buffers;
-    std::unique_ptr<DescriptorPool> descriptor_pool;
+    DescriptorPool descriptor_pool;
 
     float _aspect_ratio = 1.0f;
 
     std::optional<std::uint32_t> current_image_index;
 
    public:
-    Renderer(Window& window, float aspect_ratio);
+    Renderer() = default;
+    Renderer(Window& window, Device& device, float aspect_ratio = 1.0f);
     ~Renderer();
 
     Renderer(const Renderer&) = delete;
     Renderer& operator=(const Renderer&) = delete;
-    Renderer(Renderer&&) = delete;
-    Renderer& operator=(Renderer&&) = delete;
+    Renderer(Renderer&&) = default;
+    Renderer& operator=(Renderer&&) = default;
 
-    const Device& get_device() const { return device; }
-    const SwapChain& get_swap_chain() const { return *swap_chain; }
-    const DescriptorPool& get_descriptor_pool() const { return *descriptor_pool; }
+    const SwapChain& get_swap_chain() const { return swap_chain; }
+    const DescriptorPool& get_descriptor_pool() const { return descriptor_pool; }
     float& aspect_ratio() { return _aspect_ratio; }
     const float& aspect_ratio() const { return _aspect_ratio; }
+    const vk::UniqueCommandBuffer& get_current_command_buffer() const;
+    std::uint32_t get_current_frame_index() const;
 
-    const vk::UniqueCommandBuffer& get_current_command_buffer();
-    std::uint32_t get_current_frame_index();
     void begin_frame();
     void end_frame();
     void begin_render_pass();
@@ -65,6 +64,7 @@ class Renderer {
    private:
     void acquire_next_frame();
     void submit_frame();
+    void recreate_swap_chain();
 
     void create_swap_chain();
     void create_command_buffers();

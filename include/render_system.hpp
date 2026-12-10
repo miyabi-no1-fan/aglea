@@ -16,7 +16,6 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 #pragma once
-#include <memory>
 #include <vector>
 #include <vulkan/vulkan.hpp>
 
@@ -30,12 +29,10 @@
 namespace aglea {
 
 class RenderSystem {
-    Renderer& renderer;
-
-    std::unique_ptr<GraphicsPipeline> pipeline;
+    GraphicsPipeline pipeline;
     vk::UniquePipelineLayout pipeline_layout;
     GraphicsPipelineConfigInfo pipeline_config = GraphicsPipeline::default_config();
-    std::unique_ptr<DescriptorSetLayout> descriptor_set_layout;
+    DescriptorSetLayout descriptor_set_layout;
 
     std::vector<vk::UniqueDescriptorSet> descriptor_sets;
     std::vector<Buffer> uniform_buffers;
@@ -54,9 +51,14 @@ class RenderSystem {
     UniformBuffer ubo;
 
    public:
-    RenderSystem(Renderer& renderer);
+    RenderSystem(const Device& device, const Renderer& renderer);
 
-    void render(const Object::Map& objects);
+    RenderSystem(const RenderSystem&) = delete;
+    RenderSystem& operator=(const Renderer&) = delete;
+    RenderSystem(RenderSystem&&) noexcept = default;
+    RenderSystem& operator=(RenderSystem&&) noexcept = default;
+
+    void render(const Renderer& renderer, const Object::Map& objects);
 
     GraphicsPipelineConfigInfo& get_pipeline_config() { return pipeline_config; }
     void set_projection_view(mat4x4 projection_view) { ubo.projection_view = projection_view; }
@@ -67,9 +69,9 @@ class RenderSystem {
     }
 
    private:
-    void create_uniform_buffers();
-    void create_descriptors();
-    void create_pipeline();
+    void create_uniform_buffers(const Device& device);
+    void create_descriptors(const Device& device, const Renderer& renderer);
+    void create_pipeline(const Device& device, const Renderer& renderer);
 };
 
 }  // namespace aglea

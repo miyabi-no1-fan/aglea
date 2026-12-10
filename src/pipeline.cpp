@@ -25,7 +25,7 @@
 
 namespace aglea {
 
-void GraphicsPipeline::bind(const vk::UniqueCommandBuffer& command_buffer) {
+void GraphicsPipeline::bind(const vk::UniqueCommandBuffer& command_buffer) const {
     command_buffer->bindPipeline(vk::PipelineBindPoint::eGraphics, *pipeline);
 }
 
@@ -34,7 +34,7 @@ GraphicsPipeline::GraphicsPipeline(const Device& device,
                                    const vk::UniqueRenderPass& render_pass, std::uint32_t subpass,
                                    std::span<const std::uint32_t> vertex_shader_code,
                                    std::span<const std::uint32_t> fragment_shader_code,
-                                   const GraphicsPipelineConfigInfo& config) {
+                                   GraphicsPipelineConfigInfo config) {
     vertex_shader_module = device.get_logical_device()->createShaderModuleUnique(
         vk::ShaderModuleCreateInfo({}, vertex_shader_code));
     fragment_shader_module = device.get_logical_device()->createShaderModuleUnique(
@@ -53,6 +53,9 @@ GraphicsPipeline::GraphicsPipeline(const Device& device,
 
     vk::PipelineVertexInputStateCreateInfo vertex_input_info({}, binding_descriptions,
                                                              attribute_descriptions);
+
+    config.color_blend.pAttachments = &config.color_blend_attachment;
+    config.dynamic_state = vk::PipelineDynamicStateCreateInfo({}, config.dynamic_state_enables);
 
     vk::GraphicsPipelineCreateInfo create_info(
         {}, shader_stages, &vertex_input_info, &config.input_assembly, nullptr, &config.viewport,
@@ -107,7 +110,7 @@ GraphicsPipelineConfigInfo GraphicsPipeline::default_config() {
     config.color_blend.logicOpEnable = vk::False;
     config.color_blend.logicOp = vk::LogicOp::eCopy;  // Optional
     config.color_blend.attachmentCount = 1;
-    config.color_blend.pAttachments = &config.color_blend_attachment;
+    // config.color_blend.pAttachments = &config.color_blend_attachment;
     config.color_blend.blendConstants[0] = 0.0f;  // Optional
     config.color_blend.blendConstants[1] = 0.0f;  // Optional
     config.color_blend.blendConstants[2] = 0.0f;  // Optional
@@ -124,7 +127,7 @@ GraphicsPipelineConfigInfo GraphicsPipeline::default_config() {
     config.depth_stencil.back = vk::StencilOpState();   // Optional
 
     config.dynamic_state_enables = { vk::DynamicState::eViewport, vk::DynamicState::eScissor };
-    config.dynamic_state = vk::PipelineDynamicStateCreateInfo({}, config.dynamic_state_enables);
+    // config.dynamic_state = vk::PipelineDynamicStateCreateInfo({}, config.dynamic_state_enables);
 
     return config;
 }

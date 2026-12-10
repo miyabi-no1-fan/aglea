@@ -16,6 +16,7 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 #pragma once
+#include <optional>
 #include <vulkan/vulkan.hpp>
 
 #include "device.hpp"
@@ -23,6 +24,17 @@
 namespace aglea {
 
 class Image {
+    const Device* device = nullptr;  // static lifetime
+    std::optional<void*> mapped = std::nullopt;
+    vk::UniqueImage image;
+    vk::UniqueImageView view;
+    vk::UniqueDeviceMemory memory;
+    vk::ImageType type;
+    vk::Format format;
+    vk::Extent3D extent;
+    vk::ImageUsageFlags usage_flags;
+    vk::MemoryPropertyFlags memory_property_flags;
+
    public:
     Image() = default;
     Image(const Device& device, vk::ImageType type, vk::Format format, vk::Extent3D extent,
@@ -31,9 +43,8 @@ class Image {
 
     Image(const Image&) = delete;
     Image& operator=(const Image&) = delete;
-
     Image(Image&&) noexcept = default;
-    Image& operator=(Image&&) = default;
+    Image& operator=(Image&&) noexcept = default;
 
     void map(vk::DeviceSize size = vk::WholeSize, vk::DeviceSize offset = 0);
     void unmap();
@@ -46,26 +57,13 @@ class Image {
 
     const vk::UniqueImage& get_image() const { return image; }
     const vk::UniqueImageView& get_image_view() const { return view; }
-    void* get_mapped_memory() const { return mapped; }
+    void* get_mapped_memory() const { return mapped.value(); }
 
     vk::ImageType get_type() const { return type; }
     vk::Format get_format() const { return format; }
     vk::Extent3D get_extent() const { return extent; }
     vk::ImageUsageFlags get_usage_flags() const { return usage_flags; }
     vk::MemoryPropertyFlags get_memory_property_flags() const { return memory_property_flags; }
-
-   private:
-    const Device* device = nullptr;
-    void* mapped = nullptr;
-    vk::UniqueImage image;
-    vk::UniqueImageView view;
-    vk::UniqueDeviceMemory memory;
-
-    vk::ImageType type;
-    vk::Format format;
-    vk::Extent3D extent;
-    vk::ImageUsageFlags usage_flags;
-    vk::MemoryPropertyFlags memory_property_flags;
 };
 
 };  // namespace aglea

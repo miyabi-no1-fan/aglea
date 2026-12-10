@@ -49,18 +49,19 @@ Image::Image(const Device& device, vk::ImageType type, vk::Format format, vk::Ex
 Image::~Image() { unmap(); }
 
 void Image::map(vk::DeviceSize size, vk::DeviceSize offset) {
+    if (mapped.has_value()) return;
     mapped = static_cast<void*>(device->get_logical_device()->mapMemory(*memory, offset, size));
 }
 
 void Image::unmap() {
-    if (mapped) {
+    if (mapped.has_value()) {
         device->get_logical_device()->unmapMemory(*memory);
-        mapped = nullptr;
+        mapped = std::nullopt;
     }
 }
 
 void Image::write_to_image(void* data, vk::DeviceSize size, vk::DeviceSize offset) {
-    memcpy(static_cast<std::uint8_t*>(mapped) + offset, data, size);
+    memcpy(static_cast<std::uint8_t*>(mapped.value()) + offset, data, size);
 }
 
 /**

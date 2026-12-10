@@ -41,9 +41,9 @@
 
 namespace aglea {
 
-Model::Model(const Device& device, const Builder& builder) : device(device) {
-    create_vertex_buffers(builder.vertices);
-    create_index_buffers(builder.indices);
+Model::Model(const Device& device, const Builder& builder) {
+    create_vertex_buffers(device, builder.vertices);
+    create_index_buffers(device, builder.indices);
 }
 
 Model::~Model() {}
@@ -54,7 +54,7 @@ std::shared_ptr<Model> Model::create_model_from_file(const Device& device, std::
     return std::make_shared<Model>(device, builder);
 }
 
-void Model::create_vertex_buffers(const std::vector<Vertex>& vertices) {
+void Model::create_vertex_buffers(const Device& device, const std::vector<Vertex>& vertices) {
     assert(vertices.size() >= 3 && "Vertex count must be at least 3");
 
     vertex_buffer = Buffer(staging_buffer(
@@ -64,7 +64,7 @@ void Model::create_vertex_buffers(const std::vector<Vertex>& vertices) {
         }));
 }
 
-void Model::create_index_buffers(const std::vector<std::uint32_t>& indices) {
+void Model::create_index_buffers(const Device& device, const std::vector<std::uint32_t>& indices) {
     if (indices.empty()) {
         index_buffer = std::nullopt;
         return;

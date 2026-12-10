@@ -31,9 +31,11 @@ void Controller::handle_user_movement_input(const Window& window, float dt, Obje
     double xpos{}, ypos{};
     glfwGetCursorPos(window.get_window(), &xpos, &ypos);
 
-    float dx{}, dy{};
-    dx = xpos - prev_cursor_xpos;
-    dy = ypos - prev_cursor_ypos;
+    float dx = 0.0f, dy = 0.0f;
+    if (prev_cursor_xpos.has_value() && prev_cursor_ypos.has_value()) {
+        dx = xpos - prev_cursor_xpos.value();
+        dy = ypos - prev_cursor_ypos.value();
+    }
     prev_cursor_xpos = xpos;
     prev_cursor_ypos = ypos;
 
