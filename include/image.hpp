@@ -59,7 +59,7 @@ class Image {
     void write_to_image(void* data, vk::DeviceSize size, vk::DeviceSize offset);
     void flush(vk::DeviceSize size = vk::WholeSize, vk::DeviceSize offset = 0);
     vk::DescriptorImageInfo descriptor_info(vk::ImageLayout layout = {},
-                                            const vk::UniqueSampler& sampler = {});
+                                            const vk::UniqueSampler& sampler = {}) const;
     void invalidate(vk::DeviceSize size = vk::WholeSize, vk::DeviceSize offset = 0);
 
     const vk::UniqueImage& get_image() const { return image; }

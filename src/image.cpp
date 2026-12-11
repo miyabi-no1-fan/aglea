@@ -137,7 +137,7 @@ void Image::invalidate(vk::DeviceSize size, vk::DeviceSize offset) {
  * Create a image info descriptor
  */
 vk::DescriptorImageInfo Image::descriptor_info(vk::ImageLayout layout,
-                                               const vk::UniqueSampler& sampler) {
+                                               const vk::UniqueSampler& sampler) const {
     return vk::DescriptorImageInfo(*sampler, *view, layout);
 }
 
