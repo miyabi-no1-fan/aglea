@@ -20,7 +20,6 @@
 #include <cassert>
 #include <cstddef>
 #include <cstring>
-#include <memory>
 #include <utility>
 #include <vulkan/vulkan.hpp>
 
@@ -64,15 +63,15 @@ Texture::Builder& Texture::Builder::add_binding(const Device& device, std::uint3
     return *this;
 }
 
-std::shared_ptr<Texture> Texture::Builder::build(const Device& device, const DescriptorPool& pool) {
-    auto tex = std::make_shared<Texture>();
-    tex->images = std::move(images);
-    tex->descriptor_set_layout = descriptor_set_layout_builder.build(device);
-    tex->sampler = std::move(sampler);  // already outlive descriptor_set_layout_builder.build here
-    tex->descriptor_set.reserve(SwapChain::MAX_FRAMES_IN_FLIGHT);
+Texture Texture::Builder::build(const Device& device, const DescriptorPool& pool) {
+    Texture tex;
+    tex.images = std::move(images);
+    tex.descriptor_set_layout = descriptor_set_layout_builder.build(device);
+    tex.sampler = std::move(sampler);  // already outlive descriptor_set_layout_builder.build here
+    tex.descriptor_set.reserve(SwapChain::MAX_FRAMES_IN_FLIGHT);
     for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
-        tex->descriptor_set.emplace_back(
-            descriptor_writer[i].build(device, pool, tex->descriptor_set_layout));
+        tex.descriptor_set.emplace_back(
+            descriptor_writer[i].build(device, pool, tex.descriptor_set_layout));
     }
     return tex;
 }
@@ -82,8 +81,8 @@ const Image& Texture::get_image(std::uint32_t frame_index, std::uint32_t binding
     return images.find(binding)->second[frame_index];
 }
 
-const vk::DescriptorSet Texture::get_descriptor_set(std::uint32_t frame_index) const {
-    return *descriptor_set[frame_index];
+const vk::UniqueDescriptorSet& Texture::get_descriptor_set(std::uint32_t frame_index) const {
+    return descriptor_set[frame_index];
 }
 
 }  // namespace aglea
