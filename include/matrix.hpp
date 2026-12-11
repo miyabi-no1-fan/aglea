@@ -22,24 +22,15 @@
 #include <cmath>
 #include <concepts>
 #include <cstddef>
-#include <cstdlib>
 #include <iterator>
-#include <limits>
-#include <optional>
 #include <ranges>
 #include <stdexcept>
-#include <tuple>
-#include <utility>
 
 namespace aglea {
 
 template <typename T, std::size_t M, std::size_t N>
 class mat {
     std::array<std::array<T, N>, M> data;
-
-    // for floating-point
-    static constexpr bool USE_APPROX_EQ = true;
-    static constexpr T ABSOLUTE_TOLERANCE = 4;
 
    public:
     /*
@@ -117,19 +108,6 @@ class mat {
     constexpr auto operator<=>(const mat& other) const noexcept = default;
     // clang-format on
 
-   private:
-    constexpr bool is_zero(const T& x) const {
-        if (!USE_APPROX_EQ) return x == T{};
-
-        if constexpr (std::floating_point<T>) {
-            using std::abs;
-            return abs(x) <= std::numeric_limits<T>::epsilon() * T(ABSOLUTE_TOLERANCE);
-        } else {
-            return x == T{};
-        }
-    }
-
-   public:
     /*
         LINEAR ALGEBRA CORE
     */
@@ -143,16 +121,6 @@ class mat {
         return res;
     }
 
-    constexpr std::size_t rank() const {
-        if constexpr (M == 0 || N == 0) {
-            return 0;
-        } else {
-            auto self = *this;
-            auto [_, rank] = gaussian_elimination(self);
-            return rank;
-        }
-    }
-
     template <std::size_t L>
     constexpr mat<T, M, L> operator*(const mat<T, N, L>& other) const {
         auto c = mat<T, M, L>::zeros();
@@ -162,69 +130,20 @@ class mat {
         return c;
     }
 
+    constexpr mat<T, M, N>& operator*=(const mat<T, N, N>& other) {
+        auto c = mat<T, M, N>::zeros();
+        for (std::size_t i = 0; i < M; i++)
+            for (std::size_t j = 0; j < N; j++)
+                for (std::size_t k = 0; k < N; k++) c[i, j] += (*this)[i, k] * other[k, j];
+        *this = c;
+        return *this;
+    }
+
     constexpr mat<T, N, M> transpose() const {
         mat<T, N, M> x;
         for (std::size_t i = 0; i < M; i++)
             for (std::size_t j = 0; j < N; j++) x[j, i] = (*this)[i, j];
         return x;
-    }
-
-    template <typename R = T>
-    constexpr R determinant() const
-        requires(M == N)
-    {
-        if constexpr (N == 0) {
-            return static_cast<R>(1);
-        } else if constexpr (N == 1) {
-            return static_cast<R>((*this)[0, 0]);
-        } else if constexpr (N == 2) {
-            R a = static_cast<R>((*this)[0, 0]);
-            R b = static_cast<R>((*this)[0, 1]);
-            R c = static_cast<R>((*this)[1, 0]);
-            R d = static_cast<R>((*this)[1, 1]);
-            return a * d - b * c;
-        } else {
-            mat res = *this;  // copy
-
-            auto [row_swapped, rank] = gaussian_elimination(res);
-
-            if (rank != N) {
-                return R{};
-            }
-
-            R det = static_cast<R>(res[0, 0]);
-            for (std::size_t i = 1; i < N; i++) det *= static_cast<R>(res[i, i]);
-
-            if ((row_swapped & 1) == 0) return det;
-            else return -det;
-        }
-    }
-
-    /**
-    @return if mat is singular mat, return nullopt,
-            else return inversed mat.
-    */
-    constexpr std::optional<mat> inverse() const
-        requires(M == N && N > 0)
-    {
-        auto mat = *this;  // copy
-        auto res = identity();
-        auto rank = row_reduced_echelon(mat, &res);
-        if (rank == N) return res;
-        else return {};
-    }
-
-    /**
-    @return Row-reduced echelon form of self
-    */
-    constexpr mat rref() const {
-        if constexpr (M == 0 || N == 0) {
-            return *this;
-        } else {
-            auto res = *this;
-            row_reduced_echelon(res);
-            return res;
-        }
     }
 
     template <typename R = T>
@@ -240,135 +159,26 @@ class mat {
         return std::sqrt(result);
     }
 
-   private:
-    /**
-    @brief Transform self into row-reduced echelon form
-    @param mirror A mirror such that any modifications applied on self will also apply on the
-    mirror. Ignored if mirror == nullptr.
-    @return self's rank
-    */
-    template <std::size_t L = 0>
-    static constexpr std::size_t row_reduced_echelon(mat<T, M, N>& self,
-                                                     mat<T, M, L>* mirror = nullptr)
-        requires(std::convertible_to<int, T> && M > 0 && N > 0)
+    template <typename R = T>
+    constexpr R determinant() const
+        requires(M == N && N < 3)
     {
-        auto [_, rank] = gaussian_elimination(self, mirror);
-
-        auto pcol = [&](std::size_t i) {
-            std::size_t c = i;
-            while (c < N && self.is_zero(self[i, c])) c++;
-            return c;
-        };
-
-        for (std::size_t p = 0; p < rank; p++) {
-            for (std::size_t i = p + 1; i < rank; i++) {
-                std::size_t c = pcol(i);
-
-                auto scalar = self[p, c] / self[i, c];
-                self[p, c] = T{};  // = 0
-                for (std::size_t j = c + 1; j < N; j++) {
-                    self[p, j] -= scalar * self[i, j];
-                    if (self.is_zero(self[p, j])) self[p, j] = T{};  // clamp to 0
-                }
-
-                if (mirror)
-                    for (std::size_t j = 0; j < L; j++) {
-                        (*mirror)[p, j] -= scalar * (*mirror)[i, j];
-                        if (self.is_zero((*mirror)[p, j])) (*mirror)[p, j] = T{};
-                    }
-            }
-
-            std::size_t c = pcol(p);
-            auto scalar = self[p, c];
-            self[p, c] = T(1);  // require from int to T
-            for (std::size_t j = c + 1; j < N; j++) self[p, j] /= scalar;
-
-            if (mirror)
-                for (std::size_t j = 0; j < L; j++) (*mirror)[p, j] /= scalar;
+        if constexpr (N == 0) {
+            return static_cast<R>(1);
+        } else if constexpr (N == 1) {
+            return static_cast<R>((*this)[0, 0]);
+        } else if constexpr (N == 2) {
+            R a = static_cast<R>((*this)[0, 0]);
+            R b = static_cast<R>((*this)[0, 1]);
+            R c = static_cast<R>((*this)[1, 0]);
+            R d = static_cast<R>((*this)[1, 1]);
+            return a * d - b * c;
         }
-
-        return rank;
     }
 
-    /**
-    @brief Perform guassian elimination on self, convert self into row-echelon form.
-    @param mirror A mirror such that any modifications applied on self will also apply on the
-    mirror. Ignored if mirror == nullptr.
-    @return Number of row swap performed and the mat's rank
-    */
-    template <std::size_t L = 0>
-    static constexpr std::tuple<std::size_t, std::size_t> gaussian_elimination(
-        mat<T, M, N>& self, mat<T, M, L>* mirror = nullptr)
-        requires(M > 0 && N > 0)
-    {
-        // allow custom type to implement
-        // friend constexpr T abs(T x)
-        using std::abs;
-
-        std::size_t row_swapped = 0;
-        std::size_t pivot_row = 0;
-
-        // partial pivoting
-        for (std::size_t col = 0; pivot_row < M && col < N; col++) {
-            std::size_t best_row = pivot_row;
-            auto best_val = abs(self[pivot_row, col]);
-            for (std::size_t i = pivot_row + 1; i < M; i++) {
-                auto v = abs(self[i, col]);
-                if (v > best_val) {
-                    best_val = v;
-                    best_row = i;
-                }
-            }
-
-            if (self.is_zero(best_val)) {
-                // singular mat
-                for (std::size_t i = pivot_row; i < M; i++)
-                    self[i, col] = T{};  // skipped column: clear to 0
-                // we treated those values as 0s so set them all to 0 to avoid some magic
-                // floating-point error
-                continue;
-            }
-
-            if (best_row != pivot_row) {
-                std::swap(self[pivot_row], self[best_row]);
-                row_swapped++;
-
-                if (mirror) std::swap((*mirror)[pivot_row], (*mirror)[best_row]);
-            }
-
-            for (std::size_t i = pivot_row + 1; i < M; i++) {
-                auto scalar = self[i, col] / self[pivot_row, col];
-                self[i, col] = T{};  // = 0
-                for (std::size_t j = col + 1; j < N; j++) {
-                    self[i, j] -= scalar * self[pivot_row, j];
-                    if (self.is_zero(self[i, j])) self[i, j] = T{};  // clamp to 0
-                }
-
-                if (mirror)
-                    for (std::size_t j = 0; j < L; j++) {
-                        (*mirror)[i, j] -= scalar * (*mirror)[pivot_row, j];
-                        if (self.is_zero((*mirror)[i, j])) (*mirror)[i, j] = T{};
-                    }
-            }
-
-            pivot_row++;
-        }
-
-        return { row_swapped, pivot_row };
-    }
-
-   public:
     /*
         UTILITY
     */
-
-    constexpr bool is_singular() const
-        requires(M == N) && (N > 0)
-    {
-        auto temp = *this;
-        auto [_, rank] = gaussian_elimination(temp);
-        return rank != std::min(M, N);
-    }
 
     constexpr std::array<T, std::min(M, N)> diagonal() const {
         auto res = std::array<T, std::min(M, N)>();
@@ -377,12 +187,17 @@ class mat {
     }
 
     template <typename R = T>
+    constexpr R sum() const {
+        R sum{};
+        this->for_each([&sum](auto& v, std::size_t, std::size_t) { sum += static_cast<R>(v); });
+        return sum;
+    }
+
+    template <typename R = T>
     constexpr R mean() const
         requires(M > 0 && N > 0)
     {
-        R sum{};
-        this->for_each([&sum](auto& v, std::size_t, std::size_t) { sum += static_cast<R>(v); });
-        return sum / static_cast<R>(M * N);
+        return sum<R>() / static_cast<R>(M * N);
     }
 
     constexpr const T& min() const
@@ -438,31 +253,19 @@ class mat {
             for (std::size_t j = 0; j < N; j++) (void)f(self[i, j], i, j);
         return self;
     }
-
-    // reinterpret_cast this as a flat array
-    constexpr const std::array<T, M * N>& as_flat_array() const {
-        return *reinterpret_cast<const std::array<T, M * N>*>(this);
-    }
 };
 
 template <typename T, std::size_t M>
-class vec {
-    mat<T, M, 1> data;
-
+class vec : public mat<T, M, 1> {
    public:
-    constexpr vec() : data() {}
+    constexpr vec() = default;
+    constexpr vec(const mat<T, M, 1>& v) : mat<T, M, 1>(v) {}
 
     template <typename Tx, std::size_t Mx>
     friend class vec;
 
     template <typename Tx, std::size_t Mx>
-    constexpr vec(const mat<Tx, Mx, 1>& mat) : data(mat) {}
-
-    template <typename Tx, std::size_t Mx>
-    constexpr vec(const vec<Tx, Mx>& o) : data(o.data) {}
-
-    constexpr T& operator[](std::size_t i) { return data[i, 0]; }
-    constexpr const T& operator[](std::size_t i) const { return data[i, 0]; }
+    constexpr vec(const vec<Tx, Mx>& o) : mat<T, M, 1>(o) {}
 
     template <typename... U>
         requires(sizeof...(U) == M)
@@ -479,54 +282,16 @@ class vec {
         (((*this)[i++] = static_cast<T>(arg)), ...);
     }
 
-    template <std::size_t Mx, typename Tx, typename... U>
-        requires(sizeof...(U) + Mx == M)
-    constexpr vec(const U&... arg, const vec<Tx, Mx>& o) : vec() {
-        std::size_t i = 0;
-        (((*this)[i++] = static_cast<T>(arg)), ...);
-        for (; i < Mx; i++) (*this)[i] = static_cast<T>(o[i]);
+    using mat<T, M, 1>::operator[];
+
+    constexpr T& operator[](std::size_t i) {
+        assert(i < M);
+        return mat<T, M, 1>::operator[](i, 0);
     }
 
-    // clang-format off
-    constexpr vec operator+(const vec& o) const { return vec(data + o.data); }
-    constexpr vec operator-(const vec& o) const { return vec(data - o.data); }
-    constexpr vec operator*(const T& scalar) const { return vec(data * scalar); }
-    constexpr vec operator/(const T& scalar) const { return vec(data / scalar); }
-    constexpr vec& operator+=(const vec& o) { data += o.data; return *this; }
-    constexpr vec& operator-=(const vec& o) { data -= o.data; return *this; }
-    constexpr vec& operator*=(const T& scalar) { data *= scalar; return *this; }
-    constexpr vec& operator/=(const T& scalar) { data /= scalar; return *this; }
-    constexpr bool operator==(const vec& o) const { return data == o.data; }
-    constexpr auto operator<=>(const vec& o) const noexcept = default;
-    friend constexpr vec operator*(const T& scalar, const vec& self) { return vec(self * scalar); }
-    // clang-format on
-    constexpr vec operator-() const {
-        vec v;
-        v.data = -data;
-        return v;
-    }
-
-    constexpr vec operator*(const vec& o) const { return vec(data * o.data); }
-    constexpr vec& operator*=(const vec& o) {
-        data = data * o.data;
-        return *this;
-    }
-
-    template <std::size_t N>
-    friend constexpr vec<T, N> operator*(const mat<T, N, M>& a, const vec& b) {
-        return vec(a * b.data);
-    }
-
-    template <typename R = T>
-    constexpr R length() const {
-        return data.template length<R>();
-    }
-
-    template <typename R = T>
-    constexpr R sum() const {
-        R sum{};
-        for (std::size_t i = 0; i < M; i++) sum += static_cast<R>((*this)[i]);
-        return sum;
+    constexpr const T& operator[](std::size_t i) const {
+        assert(i < M);
+        return mat<T, M, 1>::operator[](i, 0);
     }
 
     static constexpr vec normalize(const vec& self) { return self / self.length(); }
@@ -587,5 +352,9 @@ using ivec4 = vec<int, 4>;
 using mat2x2 = mat<float, 2, 2>;
 using mat3x3 = mat<float, 3, 3>;
 using mat4x4 = mat<float, 4, 4>;
+
+using mat2 = mat2x2;
+using mat3 = mat3x3;
+using mat4 = mat4x4;
 
 }  // namespace aglea

@@ -65,6 +65,19 @@ add_dependencies(${PROJECT_NAME} shaders)
 target_sources(${PROJECT_NAME} PRIVATE ${SPIRV_OUTPUTS})
 target_link_libraries(${PROJECT_NAME} PRIVATE Vulkan::Vulkan)
 
+# Install header-only library
+set(LIBS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/libs")
+set(LIBS_OUTPUT "${LIBS_DIR}/tiny_obj_loader.h")
+add_custom_command(
+    OUTPUT ${LIBS_OUTPUT}
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${LIBS_DIR}"
+    COMMAND curl -o "${LIBS_DIR}/tiny_obj_loader.h" -O https://raw.githubusercontent.com/tinyobjloader/tinyobjloader/release/tiny_obj_loader.h
+    COMMENT "Installing libs"
+)
+add_custom_target(libs ALL DEPENDS ${LIBS_OUTPUT})
+add_dependencies(${PROJECT_NAME} libs)
+target_sources(${PROJECT_NAME} PRIVATE ${LIBS_OUTPUT})
+
 # Link-time optimization
 option(LTO "Enable Link-time Optimization" ON)
 if(LTO)

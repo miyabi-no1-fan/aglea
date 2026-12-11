@@ -37,8 +37,8 @@ static_assert(sizeof(vertex_shader) % sizeof(std::uint32_t) == 0);
 static_assert(sizeof(fragment_shader) % sizeof(std::uint32_t) == 0);
 
 struct PushConstant {
-    mat4x4 model_matrix;
-    mat4x4 normal_matrix;
+    mat4 model_matrix;
+    mat4 normal_matrix;
 };
 static_assert(sizeof(PushConstant) <= 128,
               "The Vulkan spec only guaranteed 128 bytes of push constant");

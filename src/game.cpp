@@ -28,6 +28,7 @@
 #include "controller.hpp"
 #include "device.hpp"
 #include "frame_info.hpp"
+#include "matrix.hpp"
 #include "model.hpp"
 #include "object.hpp"
 #include "render_system.hpp"
@@ -44,13 +45,13 @@ Game::Game()
 }
 
 struct GlobalUniformBuffer {
-    void set_projection_view(mat4x4 v) { projection_view = v; }
+    void set_projection_view(mat4 v) { projection_view = v; }
     void set_light_position(vec3 v) { light_position = v; }
     void set_light_color(vec4 v) { light_color = v; }
     void set_light_ambient_color(vec4 v) { light_ambient_color = v; }
 
    private:
-    mat4x4 projection_view = mat4x4::identity();
+    mat4 projection_view = mat4::identity();
 
     // ignore w
     vec4 light_position = {};

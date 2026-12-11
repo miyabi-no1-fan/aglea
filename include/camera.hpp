@@ -22,8 +22,8 @@
 namespace aglea {
 
 class Camera {
-    mat4x4 projection = mat4x4::identity();
-    mat4x4 view = mat4x4::identity();
+    mat4 projection = mat4::identity();
+    mat4 view = mat4::identity();
 
    public:
     enum class View {
@@ -38,8 +38,8 @@ class Camera {
     void set_view_target(vec3 position, vec3 target, View option = View::Default);
     void set_view_yxz(vec3 position, vec3 rotate);
 
-    const mat4x4& get_projection() const { return projection; }
-    const mat4x4& get_view() const { return view; }
+    const mat4& get_projection() const { return projection; }
+    const mat4& get_view() const { return view; }
 };
 
 }  // namespace aglea

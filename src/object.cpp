@@ -38,14 +38,14 @@ void Object::draw(const vk::UniqueCommandBuffer& cmd) {
 // Matrix corrsponds to Offset * Ry * Rx * Rz * Scalar
 // Rotations correspond to Tait-bryan angles of Y(1), X(2), Z(3)
 // https://en.wikipedia.org/wiki/Euler_angles#Rotation_matrix
-mat4x4 Object::model_matrix() const {
+mat4 Object::model_matrix() const {
     const float c3 = cos(rotation[2]);
     const float s3 = sin(rotation[2]);
     const float c2 = cos(rotation[0]);
     const float s2 = sin(rotation[0]);
     const float c1 = cos(rotation[1]);
     const float s1 = sin(rotation[1]);
-    return mat4x4(
+    return mat4(
         {
             scalar[0] * (c1 * c3 + s1 * s2 * s3),
             scalar[1] * (c3 * s1 * s2 - c1 * s3),
@@ -67,7 +67,7 @@ mat4x4 Object::model_matrix() const {
         { 0.f, 0.f, 0.f, 1.f });
 }
 
-mat4x4 Object::normal_matrix() const {
+mat4 Object::normal_matrix() const {
     const float c3 = cos(rotation[2]);
     const float s3 = sin(rotation[2]);
     const float c2 = cos(rotation[0]);
@@ -75,7 +75,7 @@ mat4x4 Object::normal_matrix() const {
     const float c1 = cos(rotation[1]);
     const float s1 = sin(rotation[1]);
     const vec3 invScale = vec3(1.f / scalar[0], 1.f / scalar[1], 1.f / scalar[2]);
-    return mat4x4(
+    return mat4(
         {
             invScale[0] * (c1 * c3 + s1 * s2 * s3),
             invScale[1] * (c3 * s1 * s2 - c1 * s3),

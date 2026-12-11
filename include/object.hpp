@@ -42,8 +42,8 @@ struct Object {
     vec3 translation;
     vec3 scalar = { 1.f, 1.f, 1.f };
 
-    mat4x4 model_matrix() const;
-    mat4x4 normal_matrix() const;
+    mat4 model_matrix() const;
+    mat4 normal_matrix() const;
     void draw(const vk::UniqueCommandBuffer& cmd);
 
     Id get_id() const { return id; }

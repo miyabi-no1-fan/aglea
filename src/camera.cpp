@@ -28,7 +28,7 @@ namespace aglea {
 
 void Camera::set_orthographic_projection(float left, float right, float top, float bottom,
                                          float near, float far) {
-    projection = mat4x4::identity();
+    projection = mat4::identity();
     projection[0][0] = 2.f / (right - left);
     projection[1][1] = 2.f / (bottom - top);
     projection[2][2] = 1.f / (far - near);
@@ -40,7 +40,7 @@ void Camera::set_orthographic_projection(float left, float right, float top, flo
 void Camera::set_perspective_projection(float fovy, float aspect, float near, float far) {
     assert(std::abs(aspect - std::numeric_limits<float>::epsilon()) > 0.0f);
     const float tanHalfFovy = std::tan(fovy / 2.f);
-    projection = mat4x4::zeros();
+    projection = mat4::zeros();
     projection[0][0] = 1.f / (aspect * tanHalfFovy);
     projection[1][1] = 1.f / (tanHalfFovy);
     projection[2][2] = far / (far - near);
@@ -58,7 +58,7 @@ void Camera::set_view_direction(vec3 position, vec3 direction, View option) {
     const vec3 u = vec3::normalize(vec3::cross(w, up));
     const vec3 v = vec3::cross(w, u);
 
-    view = mat4x4::identity();
+    view = mat4::identity();
     view[0][0] = u[0];
     view[0][1] = u[1];
     view[0][2] = u[2];
@@ -87,7 +87,7 @@ void Camera::set_view_yxz(vec3 position, vec3 rotation) {
     const vec3 u{ (c1 * c3 + s1 * s2 * s3), (c2 * s3), (c1 * s2 * s3 - c3 * s1) };
     const vec3 v{ (c3 * s1 * s2 - c1 * s3), (c2 * c3), (c1 * c3 * s2 + s1 * s3) };
     const vec3 w{ (c2 * s1), (-s2), (c1 * c2) };
-    view = mat4x4::identity();
+    view = mat4::identity();
     view[0][0] = u[0];
     view[0][1] = u[1];
     view[0][2] = u[2];
