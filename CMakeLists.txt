@@ -32,6 +32,16 @@ FetchContent_Declare(glfw
 FetchContent_MakeAvailable(glfw)
 target_link_libraries(${PROJECT_NAME} PRIVATE glfw)
 
+# Link ffmpeg
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(LIBAV REQUIRED IMPORTED_TARGET
+    libavcodec
+    libavformat
+    libavutil
+    libswscale
+)
+target_link_libraries(${PROJECT_NAME} PRIVATE PkgConfig::LIBAV)
+
 # Link Vulkan and compile shaders
 find_package(Vulkan REQUIRED COMPONENTS glslc)
 
