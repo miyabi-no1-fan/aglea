@@ -35,6 +35,8 @@ class DescriptorSetLayout {
         std::unordered_map<std::uint32_t, vk::DescriptorSetLayoutBinding> bindings;
 
        public:
+        // if you use immutable_sampler,
+        // the _pointer_ point to vk::Sampler must live until build() finished
         Builder& add_binding(std::uint32_t binding, vk::DescriptorType descriptor_type,
                              vk::ShaderStageFlags stage_flags,
                              const vk::Sampler* immutable_sampler = nullptr);
