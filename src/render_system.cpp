@@ -55,12 +55,9 @@ void RenderSystem::render(FrameInfo& frame) {
     const auto& cmd = frame.command_buffer;
     if (frame.objects.empty()) return;
     pipeline.bind(cmd);
+    cmd->bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline_layout, 0,
+                            frame.descriptor_sets, {});
     for (auto&& [id, obj] : frame.objects) {
-        std::vector<vk::DescriptorSet> descriptor_sets = frame.descriptor_sets;
-        descriptor_sets.push_back(obj.texture->get_descriptor_set(frame.index));
-        cmd->bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline_layout, 0,
-                                descriptor_sets, {});
-
         PushConstant push_constant{
             .model_matrix = obj.model_matrix(),
             .normal_matrix = obj.normal_matrix(),

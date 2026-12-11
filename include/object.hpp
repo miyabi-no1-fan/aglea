@@ -23,7 +23,6 @@
 
 #include "matrix.hpp"
 #include "model.hpp"
-#include "texture.hpp"
 
 namespace aglea {
 
@@ -39,7 +38,6 @@ struct Object {
     static Object create_object();
 
     std::shared_ptr<Model> model;
-    std::shared_ptr<Texture> texture;
     vec3 rotation;
     vec3 translation;
     vec3 scalar = { 1.f, 1.f, 1.f };
