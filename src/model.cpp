@@ -54,11 +54,11 @@ Model::Model(const Device& device, const std::vector<Vertex>& vertices,
 void Model::create_vertex_buffers(const Device& device, const std::vector<Vertex>& vertices) {
     assert(vertices.size() >= 3 && "Vertex count must be at least 3");
 
-    vertex_buffer = Buffer(staging_buffer(
+    vertex_buffer = Buffer::staging_buffer(
         device, sizeof(vertices[0]), vertices.size(), vk::BufferUsageFlagBits::eVertexBuffer,
         vk::MemoryPropertyFlagBits::eDeviceLocal, [&vertices](void* mapped) {
             std::memcpy(mapped, vertices.data(), vertices.size() * sizeof(vertices[0]));
-        }));
+        });
 }
 
 void Model::create_index_buffers(const Device& device, const std::vector<std::uint32_t>& indices) {
@@ -67,11 +67,11 @@ void Model::create_index_buffers(const Device& device, const std::vector<std::ui
         return;
     }
 
-    index_buffer = Buffer(staging_buffer(
+    index_buffer = Buffer::staging_buffer(
         device, sizeof(indices[0]), indices.size(), vk::BufferUsageFlagBits::eIndexBuffer,
         vk::MemoryPropertyFlagBits::eDeviceLocal, [&indices](void* mapped) {
             std::memcpy(mapped, indices.data(), indices.size() * sizeof(indices[0]));
-        }));
+        });
 }
 
 void Model::draw(const vk::UniqueCommandBuffer& cmd) const {

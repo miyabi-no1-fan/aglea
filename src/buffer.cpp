@@ -19,6 +19,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <optional>
 #include <vulkan/vulkan.hpp>
 
@@ -54,6 +55,25 @@ Buffer::Buffer(const Device& device, vk::DeviceSize instance_size, std::uint32_t
 }
 
 Buffer::~Buffer() { unmap(); }
+
+Buffer Buffer::staging_buffer(const Device& device, vk::DeviceSize instance_size,
+                              std::uint32_t instance_count, vk::BufferUsageFlags usage_flags,
+                              vk::MemoryPropertyFlags memory_property_flags,
+                              const std::function<void(void* mapped_memory)>& write_callback) {
+    Buffer staged(
+        device, instance_size, instance_count, vk::BufferUsageFlagBits::eTransferSrc,
+        vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent);
+    staged.map();
+    write_callback(staged.get_mapped_memory());
+    staged.unmap();
+    Buffer buffer(device, instance_size, instance_count,
+                  usage_flags | vk::BufferUsageFlagBits::eTransferDst, memory_property_flags);
+    device.single_time_commands([&staged, &buffer](vk::UniqueCommandBuffer& cmd) {
+        cmd->copyBuffer(*staged.get_buffer(), *buffer.get_buffer(),
+                        vk::BufferCopy(0, 0, buffer.get_buffer_size()));
+    });
+    return buffer;
+}
 
 /**
  * Map a memory range of this buffer. If successful, mapped points to the specified buffer range.

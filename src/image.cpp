@@ -22,6 +22,8 @@
 #include <vulkan/vulkan.hpp>
 #include <vulkan/vulkan_format_traits.hpp>
 
+#include "buffer.hpp"
+
 namespace aglea {
 
 Image::Image(const Device& device, vk::ImageType type, vk::Format format, vk::Extent3D extent,
@@ -49,6 +51,51 @@ Image::Image(const Device& device, vk::ImageType type, vk::Format format, vk::Ex
 }
 
 Image::~Image() { unmap(); }
+
+Image Image::staging_image(const Device& device, vk::ImageType type, vk::Format format,
+                           vk::Extent3D extent, vk::ImageUsageFlags usage_flags,
+                           vk::MemoryPropertyFlags memory_property_flags,
+                           std::optional<vk::ImageLayout> layout,
+                           const std::function<void(void* mapped_memory)>& write_callback) {
+    Buffer staged(
+        device, 1, Image::get_image_size(format, extent), vk::BufferUsageFlagBits::eTransferSrc,
+        vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent);
+    staged.map();
+    write_callback(staged.get_mapped_memory());
+    staged.unmap();
+    Image image(device, type, format, extent, usage_flags | vk::ImageUsageFlagBits::eTransferDst,
+                memory_property_flags);
+    device.single_time_commands([&](vk::UniqueCommandBuffer& cmd) {
+        vk::ImageMemoryBarrier image_before(
+            vk::AccessFlagBits::eNone, vk::AccessFlagBits::eTransferWrite,
+            vk::ImageLayout::eUndefined, vk::ImageLayout::eTransferDstOptimal,
+            device.get_graphics_family_index(), device.get_graphics_family_index(),
+            *image.get_image(),
+            vk::ImageSubresourceRange(vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1));
+
+        cmd->pipelineBarrier(vk::PipelineStageFlagBits::eTopOfPipe,
+                             vk::PipelineStageFlagBits::eTransfer, {}, {}, {}, image_before);
+
+        cmd->copyBufferToImage(
+            *staged.get_buffer(), *image.get_image(), vk::ImageLayout::eTransferDstOptimal,
+            vk::BufferImageCopy(
+                0, 0, 0, vk::ImageSubresourceLayers(vk::ImageAspectFlagBits::eColor, 0, 0, 1),
+                vk::Offset3D(0, 0, 0), image.get_extent()));
+
+        if (layout.has_value()) {
+            vk::ImageMemoryBarrier image_after(
+                vk::AccessFlagBits::eTransferWrite, vk::AccessFlagBits::eNone,
+                vk::ImageLayout::eTransferDstOptimal, layout.value(),
+                device.get_graphics_family_index(), device.get_graphics_family_index(),
+                *image.get_image(),
+                vk::ImageSubresourceRange(vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1));
+
+            cmd->pipelineBarrier(vk::PipelineStageFlagBits::eTransfer,
+                                 vk::PipelineStageFlagBits::eBottomOfPipe, {}, {}, {}, image_after);
+        }
+    });
+    return image;
+}
 
 void Image::map(vk::DeviceSize size, vk::DeviceSize offset) {
     if (mapped.has_value()) return;
