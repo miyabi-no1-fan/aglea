@@ -61,9 +61,18 @@ class Texture {
                   shader_stage_flags(shader_stage_flags_),
                   write_callback(std::move(write_callback_)) {}
 
-            void add_usage_flags(vk::ImageUsageFlags v) { extra_usage_flags |= v; }
-            void set_memory_property_flags(vk::MemoryPropertyFlags v) { memory_property_flags = v; }
-            void set_image_layout(vk::ImageLayout v) { image_layout = v; }
+            BuildInfo& add_usage_flags(vk::ImageUsageFlags v) {
+                extra_usage_flags |= v;
+                return *this;
+            }
+            BuildInfo& set_memory_property_flags(vk::MemoryPropertyFlags v) {
+                memory_property_flags = v;
+                return *this;
+            }
+            BuildInfo& set_image_layout(vk::ImageLayout v) {
+                image_layout = v;
+                return *this;
+            }
         };
 
        private:
@@ -73,8 +82,7 @@ class Texture {
         vk::UniqueSampler sampler;
 
        public:
-        Builder();
-        void add_binding(const Device& device, std::uint32_t binding, const BuildInfo& info);
+        Builder& add_binding(const Device& device, std::uint32_t binding, const BuildInfo& info);
         std::shared_ptr<Texture> build(const Device& device, const DescriptorPool& pool);
     };
 
@@ -87,6 +95,9 @@ class Texture {
 
     const Image& get_image(std::uint32_t frame_index, std::uint32_t binding) const;
     const vk::DescriptorSet get_descriptor_set(std::uint32_t frame_index) const;
+    const vk::UniqueDescriptorSetLayout& get_descriptor_set_layout() const {
+        return descriptor_set_layout.get_descriptor_set_layout();
+    }
 };
 
 }  // namespace aglea

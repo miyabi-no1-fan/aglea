@@ -31,8 +31,8 @@
 
 namespace aglea {
 
-void Texture::Builder::add_binding(const Device& device, std::uint32_t binding,
-                                   const BuildInfo& info) {
+Texture::Builder& Texture::Builder::add_binding(const Device& device, std::uint32_t binding,
+                                                const BuildInfo& info) {
     if (!sampler) {
         sampler = vk::UniqueSampler(
             device.get_logical_device()->createSamplerUnique(vk::SamplerCreateInfo(
@@ -61,6 +61,7 @@ void Texture::Builder::add_binding(const Device& device, std::uint32_t binding,
     }
 
     images.emplace(binding, std::move(image));
+    return *this;
 }
 
 std::shared_ptr<Texture> Texture::Builder::build(const Device& device, const DescriptorPool& pool) {
