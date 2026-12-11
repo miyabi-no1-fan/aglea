@@ -169,11 +169,11 @@ void Game::load_objects() {
 }
 
 static constexpr char smooth_vase_obj[] = {
-#embed "../models/smooth_vase.obj"
+#embed "../assets/models/smooth_vase.obj"
 };
 
 static constexpr char floor_obj[] = {
-#embed "../models/floor.obj"
+#embed "../assets/models/floor.obj"
 };
 
 void Game::load_models() {
