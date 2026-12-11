@@ -37,7 +37,7 @@ class DescriptorSetLayout {
        public:
         Builder& add_binding(std::uint32_t binding, vk::DescriptorType descriptor_type,
                              vk::ShaderStageFlags stage_flags,
-                             vk::Sampler* immutable_sampler = nullptr);
+                             const vk::Sampler* immutable_sampler = nullptr);
         DescriptorSetLayout build(const Device& device) const;
     };
 

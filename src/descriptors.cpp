@@ -30,7 +30,7 @@ namespace aglea {
 
 DescriptorSetLayout::Builder& DescriptorSetLayout::Builder::add_binding(
     std::uint32_t binding, vk::DescriptorType descriptor_type, vk::ShaderStageFlags stage_flags,
-    vk::Sampler* immutable_sampler) {
+    const vk::Sampler* immutable_sampler) {
     assert(bindings.count(binding) == 0 && "Binding already in use");
     bindings[binding] =
         vk::DescriptorSetLayoutBinding(binding, descriptor_type, 1, stage_flags, immutable_sampler);
