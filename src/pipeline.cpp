@@ -35,9 +35,9 @@ GraphicsPipeline::GraphicsPipeline(const Device& device,
                                    std::span<const std::uint32_t> vertex_shader_code,
                                    std::span<const std::uint32_t> fragment_shader_code,
                                    GraphicsPipelineConfigInfo config) {
-    vertex_shader_module = device.get_logical_device()->createShaderModuleUnique(
+    auto vertex_shader_module = device.get_logical_device()->createShaderModuleUnique(
         vk::ShaderModuleCreateInfo({}, vertex_shader_code));
-    fragment_shader_module = device.get_logical_device()->createShaderModuleUnique(
+    auto fragment_shader_module = device.get_logical_device()->createShaderModuleUnique(
         vk::ShaderModuleCreateInfo({}, fragment_shader_code));
 
     vk::PipelineShaderStageCreateInfo shader_stages[2];

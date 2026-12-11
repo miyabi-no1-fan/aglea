@@ -40,8 +40,6 @@ struct GraphicsPipelineConfigInfo {
 
 class GraphicsPipeline {
     vk::UniquePipeline pipeline;
-    vk::UniqueShaderModule vertex_shader_module;
-    vk::UniqueShaderModule fragment_shader_module;
 
    public:
     GraphicsPipeline() = default;
