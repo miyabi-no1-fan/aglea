@@ -17,7 +17,8 @@
 */
 #include "image.hpp"
 
-#include <cstdint>
+#include <cstring>
+#include <optional>
 #include <vulkan/vulkan.hpp>
 #include <vulkan/vulkan_format_traits.hpp>
 
@@ -62,7 +63,7 @@ void Image::unmap() {
 }
 
 void Image::write_to_image(void* data, vk::DeviceSize size, vk::DeviceSize offset) {
-    memcpy(static_cast<std::uint8_t*>(mapped.value()) + offset, data, size);
+    std::memcpy(static_cast<char*>(mapped.value()) + offset, data, size);
 }
 
 /**

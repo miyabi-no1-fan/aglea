@@ -17,7 +17,9 @@
 */
 #include "buffer.hpp"
 
+#include <cstdint>
 #include <cstring>
+#include <optional>
 #include <vulkan/vulkan.hpp>
 
 namespace aglea {
