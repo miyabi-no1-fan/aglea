@@ -51,24 +51,25 @@ RenderSystem::RenderSystem(const Device& device,
     create_pipeline(device, render_pass, pipeline_config);
 }
 
-void RenderSystem::render(FrameInfo& frame_info) {
-    const auto& cmd = frame_info.command_buffer;
-    if (frame_info.objects.empty()) return;
+void RenderSystem::render(FrameInfo& frame) {
+    const auto& cmd = frame.command_buffer;
+    if (frame.objects.empty()) return;
     pipeline.bind(cmd);
-    cmd->bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline_layout, 0,
-                            frame_info.descriptor_sets, {});
-    for (auto&& kv : frame_info.objects) {
-        auto&& obj = kv.second;
+    for (auto&& [id, obj] : frame.objects) {
+        std::vector<vk::DescriptorSet> descriptor_sets = frame.descriptor_sets;
+        descriptor_sets.push_back(obj.texture->get_descriptor_set(frame.index));
+        cmd->bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline_layout, 0,
+                                descriptor_sets, {});
 
         PushConstant push_constant{
             .model_matrix = obj.model_matrix(),
             .normal_matrix = obj.normal_matrix(),
         };
-
         cmd->pushConstants(*pipeline_layout, vk::ShaderStageFlagBits::eAllGraphics, 0,
                            sizeof(push_constant), &push_constant);
 
-        obj.draw(cmd);
+        obj.model->bind(cmd);
+        obj.model->draw(cmd);
     }
 }
 

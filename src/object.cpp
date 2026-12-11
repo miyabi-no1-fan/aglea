@@ -30,11 +30,6 @@ Object Object::create_object() {
     return obj;
 }
 
-void Object::draw(const vk::UniqueCommandBuffer& cmd) {
-    model->bind(cmd);
-    model->draw(cmd);
-}
-
 // Matrix corrsponds to Offset * Ry * Rx * Rz * Scalar
 // Rotations correspond to Tait-bryan angles of Y(1), X(2), Z(3)
 // https://en.wikipedia.org/wiki/Euler_angles#Rotation_matrix
