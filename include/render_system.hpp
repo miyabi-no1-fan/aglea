@@ -16,6 +16,7 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 #pragma once
+#include <span>
 #include <vector>
 #include <vulkan/vulkan.hpp>
 
@@ -32,7 +33,8 @@ class RenderSystem {
    public:
     RenderSystem(const Device& device,
                  const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts,
-                 const vk::UniqueRenderPass& render_pass,
+                 const vk::UniqueRenderPass& render_pass, std::span<const char> vertex_shader_code,
+                 std::span<const char> fragment_shader_code,
                  GraphicsPipelineConfigInfo pipeline_config = GraphicsPipeline::default_config());
 
     RenderSystem(const RenderSystem&) = delete;
@@ -47,6 +49,7 @@ class RenderSystem {
                                 const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts);
     void create_pipeline(
         const Device& device, const vk::UniqueRenderPass& render_pass,
+        std::span<const char> vertex_shader_code, std::span<const char> fragment_shader_code,
         GraphicsPipelineConfigInfo pipeline_config = GraphicsPipeline::default_config());
 };
 

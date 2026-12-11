@@ -17,6 +17,7 @@
 */
 #include "render_system.hpp"
 
+#include <cassert>
 #include <cstdint>
 #include <span>
 #include <vulkan/vulkan.hpp>
@@ -26,15 +27,6 @@
 #include "pipeline.hpp"
 
 namespace aglea {
-
-static constexpr std::uint8_t vertex_shader[] = {
-#embed "../../shaders/dist/shader.vert.spv"
-};
-static constexpr std::uint8_t fragment_shader[] = {
-#embed "../../shaders/dist/shader.frag.spv"
-};
-static_assert(sizeof(vertex_shader) % sizeof(std::uint32_t) == 0);
-static_assert(sizeof(fragment_shader) % sizeof(std::uint32_t) == 0);
 
 struct PushConstant {
     mat4 model_matrix;
@@ -46,9 +38,11 @@ static_assert(sizeof(PushConstant) <= 128,
 RenderSystem::RenderSystem(const Device& device,
                            const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts,
                            const vk::UniqueRenderPass& render_pass,
+                           std::span<const char> vertex_shader_code,
+                           std::span<const char> fragment_shader_code,
                            GraphicsPipelineConfigInfo pipeline_config) {
     create_pipeline_layout(device, descriptor_set_layouts);
-    create_pipeline(device, render_pass, pipeline_config);
+    create_pipeline(device, render_pass, vertex_shader_code, fragment_shader_code, pipeline_config);
 }
 
 void RenderSystem::render(FrameInfo& frame) {
@@ -81,14 +75,20 @@ void RenderSystem::create_pipeline_layout(
 }
 
 void RenderSystem::create_pipeline(const Device& device, const vk::UniqueRenderPass& render_pass,
+                                   std::span<const char> vertex_shader_code,
+                                   std::span<const char> fragment_shader_code,
                                    GraphicsPipelineConfigInfo pipeline_config) {
-    pipeline = GraphicsPipeline(
-        device, pipeline_layout, render_pass, 0,
-        std::span<const std::uint32_t>(reinterpret_cast<const std::uint32_t*>(vertex_shader),
-                                       sizeof(vertex_shader) / sizeof(std::uint32_t)),
-        std::span<const std::uint32_t>(reinterpret_cast<const std::uint32_t*>(fragment_shader),
-                                       sizeof(fragment_shader) / sizeof(std::uint32_t)),
-        pipeline_config);
+    assert(vertex_shader_code.size_bytes() % sizeof(std::uint32_t) == 0);
+    assert(fragment_shader_code.size_bytes() % sizeof(std::uint32_t) == 0);
+    pipeline =
+        GraphicsPipeline(device, pipeline_layout, render_pass, 0,
+                         std::span<const std::uint32_t>(
+                             reinterpret_cast<const std::uint32_t*>(vertex_shader_code.data()),
+                             vertex_shader_code.size_bytes() / sizeof(std::uint32_t)),
+                         std::span<const std::uint32_t>(
+                             reinterpret_cast<const std::uint32_t*>(fragment_shader_code.data()),
+                             fragment_shader_code.size_bytes() / sizeof(std::uint32_t)),
+                         pipeline_config);
 }
 
 }  // namespace aglea
