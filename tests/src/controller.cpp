@@ -17,13 +17,12 @@
 */
 #include "controller.hpp"
 
+#include <aglea/matrix.hpp>
+#include <aglea/object.hpp>
+#include <aglea/window.hpp>
 #include <cmath>
 #include <limits>
 #include <numbers>
-
-#include "matrix.hpp"
-#include "object.hpp"
-#include "window.hpp"
 
 namespace aglea {
 

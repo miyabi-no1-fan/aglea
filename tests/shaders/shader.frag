@@ -31,6 +31,8 @@ layout(set = 0, binding = 0, std140, row_major) uniform UniformBuffer {
     vec4 ambient_light_color;
 };
 
+layout(set = 1, binding = 0) uniform sampler2D tex;
+
 layout(push_constant, std140, row_major) uniform PushConstant {
     mat4 model_matrix;
     mat4 normal_matrix;
@@ -44,5 +46,5 @@ void main() {
     vec3 ambient = ambient_light_color.xyz * ambient_light_color.w;
     vec3 light = light_color.xyz * light_color.w * diffuse_lighting * attenuation;
 
-    out_color = vec4((ambient + light) * color, 1.0);
+    out_color = vec4((ambient + light) * vec3(texture(tex, vec2(texcoord))), 1.0);
 }

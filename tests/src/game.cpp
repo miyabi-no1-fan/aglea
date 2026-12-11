@@ -17,30 +17,35 @@
 */
 #include "game.hpp"
 
+#include <aglea.hpp>
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
+#include <cstring>
 #include <numbers>
-#include <span>
 #include <spanstream>
+#include <stdexcept>
 
+#include "assets.hpp"
 #include "camera.hpp"
 #include "controller.hpp"
-#include "device.hpp"
-#include "frame_info.hpp"
-#include "matrix.hpp"
-#include "model.hpp"
-#include "object.hpp"
-#include "render_system.hpp"
-#include "renderer.hpp"
 
-namespace aglea {
+using namespace aglea;
 
 Game::Game()
     : window(DEFAULT_WIDTH, DEFAULT_HEIGHT, GAME_NAME, 1.0 / static_cast<double>(DEFAULT_FPS)),
       device(window),
       renderer(window, device, GAME_ASPECT_RATIO) {
+    descriptor_pool =
+        DescriptorPool::Builder()
+            .set_max_sets(SwapChain::MAX_FRAMES_IN_FLIGHT * 2)
+            .add_pool_size(vk::DescriptorType::eUniformBuffer, SwapChain::MAX_FRAMES_IN_FLIGHT)
+            .add_pool_size(vk::DescriptorType::eCombinedImageSampler,
+                           SwapChain::MAX_FRAMES_IN_FLIGHT)
+            .build(device);
+
     load_models();
+    load_textures();
     load_objects();
 }
 
@@ -72,12 +77,6 @@ void Game::play() {
         *static_cast<GlobalUniformBuffer*>(global_uniform_buffer[i].get_mapped_memory()) = {};
     }
 
-    descriptor_pool =
-        DescriptorPool::Builder()
-            .set_max_sets(SwapChain::MAX_FRAMES_IN_FLIGHT)
-            .add_pool_size(vk::DescriptorType::eUniformBuffer, SwapChain::MAX_FRAMES_IN_FLIGHT)
-            .build(device);
-
     DescriptorSetLayout global_descriptor_set_layout =
         DescriptorSetLayout::Builder()
             .add_binding(0, vk::DescriptorType::eUniformBuffer,
@@ -93,8 +92,10 @@ void Game::play() {
     }
 
     RenderSystem render_system(device,
-                               { *global_descriptor_set_layout.get_descriptor_set_layout() },
-                               renderer.render_pass());
+                               { *global_descriptor_set_layout.get_descriptor_set_layout(),
+                                 *test_texture.get_descriptor_set_layout() },
+                               renderer.render_pass(), assets::shaders::vertex(),
+                               assets::shaders::fragment());
 
     auto user = Object::create_object();
     Camera camera;
@@ -121,7 +122,8 @@ void Game::play() {
         {  // render
             renderer.begin_frame();
 
-            FrameInfo frame{ { *global_descriptor_set[renderer.current_frame_index()] },
+            FrameInfo frame{ { *global_descriptor_set[renderer.current_frame_index()],
+                               *test_texture.get_descriptor_set(renderer.current_frame_index()) },
                              renderer.current_command_buffer(),
                              renderer.current_frame_index(),
                              objects,
@@ -130,9 +132,7 @@ void Game::play() {
             {
                 auto* ubo = static_cast<GlobalUniformBuffer*>(
                     global_uniform_buffer[frame.index].get_mapped_memory());
-                ubo->set_light_position({ 0.f, -1.f, 0.f });
-                ubo->set_light_color({ 1.f, 1.f, 1.f, 1.f });
-                ubo->set_light_ambient_color({ 1.f, 1.f, 1.f, .02f });
+                ubo->set_light_ambient_color({ 1.0f, 1.0f, 1.0f, 1.0f });
                 ubo->set_projection_view(camera.get_projection() * camera.get_view());
             }
 
@@ -149,39 +149,39 @@ void Game::play() {
 void Game::load_objects() {
     {
         auto obj = Object::create_object();
-        obj.model = smooth_vase_model;
-        obj.translation = { 1.f, .0f, .0f };
-        objects.emplace(obj.get_id(), std::move(obj));
-    }
-    {
-        auto obj = Object::create_object();
-        obj.model = smooth_vase_model;
-        obj.translation = { -1.f, .0f, .0f };
-        objects.emplace(obj.get_id(), std::move(obj));
-    }
-    {
-        auto obj = Object::create_object();
-        obj.model = floor_model;
-        obj.translation = { .0f, .0f, .0f };
-        obj.scalar = { 5.f, 5.f, 5.f };
+        obj.model = square_model;
+        obj.translation = { 0.0f, 0.0f, 1.0f };
+        auto extent = test_texture.get_image(0, 0).get_extent();
+        obj.scalar = vec3(extent.width, extent.height, extent.depth) / 1000;
         objects.emplace(obj.get_id(), std::move(obj));
     }
 }
-
-static constexpr char smooth_vase_obj[] = {
-#embed "../assets/models/smooth_vase.obj"
-};
-
-static constexpr char floor_obj[] = {
-#embed "../assets/models/floor.obj"
-};
 
 void Game::load_models() {
-    auto smooth_vase_obj_strm = std::ispanstream(std::span(smooth_vase_obj));
-    smooth_vase_model = Model::create_model_from_file(device, smooth_vase_obj_strm);
-
-    auto floor_obj_strm = std::ispanstream(std::span(floor_obj));
-    floor_model = Model::create_model_from_file(device, floor_obj_strm);
+    auto square_obj_strm = std::ispanstream(assets::models::square());
+    square_model = Model::create_model_from_file(device, square_obj_strm);
 }
 
-}  // namespace aglea
+void Game::load_textures() {
+    auto decoder = VideoDecoder::open_file(assets::textures::test_image(), AV_PIX_FMT_RGB24);
+    if (!decoder.has_value()) throw std::runtime_error("Failed to load game assets");
+    auto frame = decoder->next_frame();
+    if (!frame) throw std::runtime_error("Failed to load game assets");
+
+    auto write_frame = [&frame](void* dst) {
+        std::size_t width = static_cast<std::size_t>(frame->width);
+        std::size_t height = static_cast<std::size_t>(frame->height);
+        for (std::size_t i = 0; i < height; i++) {
+            std::memcpy(static_cast<char*>(dst) + i * width * 3,
+                        frame->data[0] + i * frame->linesize[0], width * 3);
+        }
+    };
+
+    test_texture = Texture::Builder()
+                       .add_binding(device, 0,
+                                    Texture::Builder::BuildInfo(
+                                        vk::ImageType::e2D, vk::Format::eR8G8B8Unorm,
+                                        vk::Extent3D(frame->width, frame->height, 1),
+                                        vk::ShaderStageFlagBits::eAllGraphics, write_frame))
+                       .build(device, descriptor_pool);
+}

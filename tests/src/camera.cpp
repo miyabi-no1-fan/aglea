@@ -17,12 +17,11 @@
 */
 #include "camera.hpp"
 
+#include <aglea/matrix.hpp>
 #include <cassert>
 #include <cmath>
 #include <cstdlib>
 #include <limits>
-
-#include "matrix.hpp"
 
 namespace aglea {
 

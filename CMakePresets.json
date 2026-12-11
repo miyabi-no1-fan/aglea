@@ -22,8 +22,9 @@
                 "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_CXX_COMPILER": "clang++",
                 "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-                "EXTRA_COMPILE_FLAGS": "-g -Og -fno-omit-frame-pointer -fsanitize=address,undefined",
-                "LTO": "OFF"
+                "AGLEA_FLAGS": "-Wall -Wextra -Wpedantic -Werror -g -Og -fno-omit-frame-pointer -fsanitize=address,undefined",
+                "AGLEA_BUILD_TEST": "ON",
+                "AGLEA_LTO": "OFF"
             }
         }
     ],

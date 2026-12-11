@@ -16,30 +16,21 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 #pragma once
-
-#include "matrix.hpp"
+#include <aglea/object.hpp>
+#include <aglea/window.hpp>
+#include <optional>
 
 namespace aglea {
 
-class Camera {
-    mat4 projection = mat4::identity();
-    mat4 view = mat4::identity();
+class Controller {
+    std::optional<double> prev_cursor_xpos;
+    std::optional<double> prev_cursor_ypos;
+
+    float move_speed = 3.f;
+    float cursor_speed = 0.05f;
 
    public:
-    enum class View {
-        Default,
-    };
-
-    void set_perspective_projection(float fovy, float aspect, float near, float far);
-    void set_orthographic_projection(float left, float right, float top, float bottom, float near,
-                                     float far);
-
-    void set_view_direction(vec3 position, vec3 direction, View option = View::Default);
-    void set_view_target(vec3 position, vec3 target, View option = View::Default);
-    void set_view_yxz(vec3 position, vec3 rotate);
-
-    const mat4& get_projection() const { return projection; }
-    const mat4& get_view() const { return view; }
+    void handle_user_movement_input(const Window& window, float dt, Object& user);
 };
 
 }  // namespace aglea

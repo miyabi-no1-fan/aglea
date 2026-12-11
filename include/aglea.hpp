@@ -1,0 +1,16 @@
+#pragma once
+#include <aglea/buffer.hpp>
+#include <aglea/descriptors.hpp>
+#include <aglea/device.hpp>
+#include <aglea/frame_info.hpp>
+#include <aglea/image.hpp>
+#include <aglea/matrix.hpp>
+#include <aglea/model.hpp>
+#include <aglea/object.hpp>
+#include <aglea/pipeline.hpp>
+#include <aglea/render_system.hpp>
+#include <aglea/renderer.hpp>
+#include <aglea/swap_chain.hpp>
+#include <aglea/texture.hpp>
+#include <aglea/video_decoder.hpp>
+#include <aglea/window.hpp>

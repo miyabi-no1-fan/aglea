@@ -16,22 +16,23 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 #pragma once
-#include <optional>
+#include <span>
 
-#include "object.hpp"
-#include "window.hpp"
+namespace assets {
 
-namespace aglea {
+namespace shaders {
+std::span<const char> vertex();
+std::span<const char> fragment();
+}  // namespace shaders
 
-class Controller {
-    std::optional<double> prev_cursor_xpos;
-    std::optional<double> prev_cursor_ypos;
+namespace models {
+std::span<const char> smooth_vase();
+std::span<const char> floor();
+std::span<const char> square();
+}  // namespace models
 
-    float move_speed = 3.f;
-    float cursor_speed = 0.05f;
+namespace textures {
+std::span<const char> test_image();
+}
 
-   public:
-    void handle_user_movement_input(const Window& window, float dt, Object& user);
-};
-
-}  // namespace aglea
+}  // namespace assets

@@ -21,7 +21,7 @@
 #include "game.hpp"
 
 int main() try {
-    aglea::Game game;
+    Game game;
     game.play();
     return 0;
 } catch (const std::exception& e) {

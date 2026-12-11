@@ -16,16 +16,9 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 #pragma once
+#include <aglea.hpp>
 #include <cstddef>
 #include <memory>
-
-#include "descriptors.hpp"
-#include "model.hpp"
-#include "object.hpp"
-#include "renderer.hpp"
-#include "window.hpp"
-
-namespace aglea {
 
 static constexpr float GAME_ASPECT_RATIO = 16.0f / 9.0f;  // w / h
 static constexpr std::size_t DEFAULT_WIDTH = 1280;
@@ -34,13 +27,13 @@ static constexpr std::size_t DEFAULT_FPS = 60;
 static constexpr const char* GAME_NAME = "aglea";
 
 class Game {
-    Window window;
-    Device device;
-    Renderer renderer;
-    DescriptorPool descriptor_pool;
-    std::shared_ptr<Model> smooth_vase_model;
-    std::shared_ptr<Model> floor_model;
-    Object::Map objects;
+    aglea::Window window;
+    aglea::Device device;
+    aglea::Renderer renderer;
+    aglea::DescriptorPool descriptor_pool;
+    std::shared_ptr<aglea::Model> square_model;
+    aglea::Texture test_texture;
+    aglea::Object::Map objects;
 
    public:
     Game();
@@ -53,7 +46,6 @@ class Game {
 
    private:
     void load_models();
+    void load_textures();
     void load_objects();
 };
-
-}  // namespace aglea
