@@ -61,7 +61,7 @@ class Texture {
         vk::Extent3D extent;
         std::optional<std::function<void(void* mapped_memory)>> write_callback;
 
-        // by default, the image always have TransferDst and Sampled
+        // by default, the image always have vk::ImageUsageFlagBits::Sampled
         vk::ImageUsageFlags extra_usage_flags;
         vk::MemoryPropertyFlags memory_property_flags = vk::MemoryPropertyFlagBits::eDeviceLocal;
         vk::ImageLayout image_layout = vk::ImageLayout::eShaderReadOnlyOptimal;
