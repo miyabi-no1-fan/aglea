@@ -39,7 +39,8 @@ class Image {
    public:
     Image() = default;
     Image(const Device& device, vk::ImageType type, vk::Format format, vk::Extent3D extent,
-          vk::ImageUsageFlags usage_flags, vk::MemoryPropertyFlags memory_property_flags);
+          vk::ImageUsageFlags usage_flags, vk::MemoryPropertyFlags memory_property_flags,
+          vk::ImageLayout layout = vk::ImageLayout::eUndefined);
     ~Image();
 
     Image(const Image&) = delete;

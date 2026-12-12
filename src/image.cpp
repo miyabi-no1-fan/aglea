@@ -26,7 +26,8 @@
 namespace aglea {
 
 Image::Image(const Device& device, vk::ImageType type, vk::Format format, vk::Extent3D extent,
-             vk::ImageUsageFlags usage_flags, vk::MemoryPropertyFlags memory_property_flags)
+             vk::ImageUsageFlags usage_flags, vk::MemoryPropertyFlags memory_property_flags,
+             vk::ImageLayout layout)
     : device(&device),
       type(type),
       format(format),
@@ -34,19 +35,35 @@ Image::Image(const Device& device, vk::ImageType type, vk::Format format, vk::Ex
       usage_flags(usage_flags),
       memory_property_flags(memory_property_flags) {
     auto family_index = device.get_graphics_family_index();
+
     image = device.get_logical_device()->createImageUnique(vk::ImageCreateInfo(
         {}, type, format, extent, 1, 1, vk::SampleCountFlagBits::e1, vk::ImageTiling::eOptimal,
         usage_flags, vk::SharingMode::eExclusive, family_index, vk::ImageLayout::eUndefined));
+
     vk::MemoryRequirements memRequirements =
         device.get_logical_device()->getImageMemoryRequirements(*image);
+
     memory = device.get_logical_device()->allocateMemoryUnique(vk::MemoryAllocateInfo(
         memRequirements.size,
         device.find_memory_type(memRequirements.memoryTypeBits, memory_property_flags)));
+
     device.get_logical_device()->bindImageMemory(*image, *memory, 0);
 
     view = device.get_logical_device()->createImageViewUnique(vk::ImageViewCreateInfo(
-        {}, *image, vk::ImageViewType(type), format, {},
+        {}, image.get(), vk::ImageViewType(type), format, {},
         vk::ImageSubresourceRange(vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1)));
+
+    if (layout != vk::ImageLayout::eUndefined) {
+        device.single_time_commands([layout, fi = device.get_graphics_family_index(),
+                                     img = image.get()](const vk::UniqueCommandBuffer& cmd) {
+            vk::ImageMemoryBarrier barrier(
+                vk::AccessFlagBits::eNone, vk::AccessFlagBits::eNone, vk::ImageLayout::eUndefined,
+                layout, fi, fi, img,
+                vk::ImageSubresourceRange(vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1));
+            cmd->pipelineBarrier(vk::PipelineStageFlagBits::eTopOfPipe,
+                                 vk::PipelineStageFlagBits::eBottomOfPipe, {}, {}, {}, barrier);
+        });
+    }
 }
 
 Image::~Image() { unmap(); }
