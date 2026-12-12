@@ -16,73 +16,37 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 #pragma once
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <optional>
 #include <utility>
-#include <vector>
 #include <vulkan/vulkan.hpp>
 
 #include "descriptors.hpp"
 #include "device.hpp"
 #include "image.hpp"
+#include "swap_chain.hpp"
 
 namespace aglea {
 
 class Texture {
     DescriptorSetLayout descriptor_set_layout;
-    std::vector<vk::UniqueDescriptorSet> descriptor_set;
-    std::vector<DescriptorWriter> descriptor_writer;
-    std::map<std::uint32_t, std::vector<Image>> images;
+    std::array<vk::UniqueDescriptorSet, SwapChain::MAX_FRAMES_IN_FLIGHT> descriptor_set;
+    std::array<DescriptorWriter, SwapChain::MAX_FRAMES_IN_FLIGHT> descriptor_writer;
+    std::map<std::uint32_t, std::array<Image, SwapChain::MAX_FRAMES_IN_FLIGHT>> images;
     vk::UniqueSampler sampler;
 
    public:
     class Builder {
-       public:
-        struct BuildInfo {
-            vk::ImageType type;
-            vk::Format format;
-            vk::Extent3D extent;
-            vk::ShaderStageFlags shader_stage_flags;
-            std::function<void(void* mapped_memory)> write_callback;
-
-            // by default, the image always have TransferDst and Sampled
-            vk::ImageUsageFlags extra_usage_flags;
-            vk::MemoryPropertyFlags memory_property_flags =
-                vk::MemoryPropertyFlagBits::eDeviceLocal;
-            vk::ImageLayout image_layout = vk::ImageLayout::eShaderReadOnlyOptimal;
-
-            BuildInfo(vk::ImageType type_, vk::Format format_, vk::Extent3D extent_,
-                      vk::ShaderStageFlags shader_stage_flags_,
-                      std::function<void(void* mapped_memory)> write_callback_)
-                : type(type_),
-                  format(format_),
-                  extent(extent_),
-                  shader_stage_flags(shader_stage_flags_),
-                  write_callback(std::move(write_callback_)) {}
-
-            BuildInfo& add_usage_flags(vk::ImageUsageFlags v) {
-                extra_usage_flags |= v;
-                return *this;
-            }
-            BuildInfo& set_memory_property_flags(vk::MemoryPropertyFlags v) {
-                memory_property_flags = v;
-                return *this;
-            }
-            BuildInfo& set_image_layout(vk::ImageLayout v) {
-                image_layout = v;
-                return *this;
-            }
-        };
-
-       private:
-        std::map<std::uint32_t, std::vector<Image>> images;
+        std::map<std::uint32_t, std::array<Image, SwapChain::MAX_FRAMES_IN_FLIGHT>> images;
         DescriptorSetLayout::Builder descriptor_set_layout_builder;
-        std::vector<DescriptorWriter> descriptor_writer;
         vk::UniqueSampler sampler;
 
        public:
-        Builder& add_binding(const Device& device, std::uint32_t binding, const BuildInfo& info);
+        Builder& add_binding(const Device& device, std::uint32_t binding,
+                             vk::ShaderStageFlags shader_stage_flags);
         Texture build(const Device& device, const DescriptorPool& pool);
     };
 
@@ -99,16 +63,41 @@ class Texture {
         return descriptor_set_layout.get_descriptor_set_layout();
     }
 
-    // info.shader_stage_flags will be ignore
-    void recreate_image(const Device& device, const std::uint32_t frame_index,
-                        std::uint32_t bindings, const Builder::BuildInfo& infos) {
-        recreate_image(device, frame_index, { { bindings, infos } });
-    }
+    struct CreateImageInfo {
+        vk::ImageType type;
+        vk::Format format;
+        vk::Extent3D extent;
+        std::optional<std::function<void(void* mapped_memory)>> write_callback;
 
-    // info.shader_stage_flags will be ignore
-    void recreate_image(
-        const Device& device, const std::uint32_t frame_index,
-        const std::vector<std::pair<std::uint32_t, Builder::BuildInfo>>& bindings_infos);
+        // by default, the image always have TransferDst and Sampled
+        vk::ImageUsageFlags extra_usage_flags;
+        vk::MemoryPropertyFlags memory_property_flags = vk::MemoryPropertyFlagBits::eDeviceLocal;
+        vk::ImageLayout image_layout = vk::ImageLayout::eShaderReadOnlyOptimal;
+
+        CreateImageInfo(vk::ImageType type_, vk::Format format_, vk::Extent3D extent_,
+                        std::optional<std::function<void(void* mapped_memory)>> write_callback_)
+            : type(type_),
+              format(format_),
+              extent(extent_),
+              write_callback(std::move(write_callback_)) {}
+
+        CreateImageInfo& add_usage_flags(vk::ImageUsageFlags v) {
+            extra_usage_flags |= v;
+            return *this;
+        }
+        CreateImageInfo& set_memory_property_flags(vk::MemoryPropertyFlags v) {
+            memory_property_flags = v;
+            return *this;
+        }
+        CreateImageInfo& set_image_layout(vk::ImageLayout v) {
+            image_layout = v;
+            return *this;
+        }
+    };
+
+    // create_infos[binding]
+    void create_image(const Device& device, const std::uint32_t frame_index,
+                      const std::map<std::uint32_t, CreateImageInfo>& create_infos);
 };
 
 }  // namespace aglea

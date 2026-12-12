@@ -17,21 +17,18 @@
 */
 #include "texture.hpp"
 
-#include <cstddef>
-#include <cstring>
+#include <map>
 #include <utility>
-#include <vector>
 #include <vulkan/vulkan.hpp>
 
 #include "descriptors.hpp"
 #include "device.hpp"
 #include "image.hpp"
-#include "swap_chain.hpp"
 
 namespace aglea {
 
 Texture::Builder& Texture::Builder::add_binding(const Device& device, std::uint32_t binding,
-                                                const BuildInfo& info) {
+                                                vk::ShaderStageFlags shader_stage_flags) {
     if (!sampler) {
         sampler = vk::UniqueSampler(
             device.get_logical_device()->createSamplerUnique(vk::SamplerCreateInfo(
@@ -41,55 +38,43 @@ Texture::Builder& Texture::Builder::add_binding(const Device& device, std::uint3
                 vk::CompareOp::eNever, 0, 0, vk::BorderColor::eFloatOpaqueBlack, vk::False)));
     }
 
-    std::vector<Image> image;
-    image.reserve(SwapChain::MAX_FRAMES_IN_FLIGHT);
-    for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
-        image.emplace_back(Image::staging_image(
-            device, info.type, info.format, info.extent,
-            vk::ImageUsageFlagBits::eSampled | info.extra_usage_flags, info.memory_property_flags,
-            info.image_layout, info.write_callback));
-    }
-
     descriptor_set_layout_builder.add_binding(
-        binding, vk::DescriptorType::eCombinedImageSampler, info.shader_stage_flags,
+        binding, vk::DescriptorType::eCombinedImageSampler, shader_stage_flags,
         &*sampler);  // variable `sampler` must outlive `descriptor_set_layout_builder.build`
 
-    descriptor_writer.resize(SwapChain::MAX_FRAMES_IN_FLIGHT);
-    for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
-        descriptor_writer.at(i).write_image(binding,
-                                            image.at(i).descriptor_info(info.image_layout));
-    }
+    images[binding] = {};
 
-    images.emplace(binding, std::move(image));
     return *this;
 }
 
 Texture Texture::Builder::build(const Device& device, const DescriptorPool& pool) {
     Texture tex;
-    tex.images = std::move(images);
     tex.descriptor_set_layout = descriptor_set_layout_builder.build(device);
     tex.sampler = std::move(sampler);  // already outlive descriptor_set_layout_builder.build here
-    tex.descriptor_set.reserve(SwapChain::MAX_FRAMES_IN_FLIGHT);
-    for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
-        tex.descriptor_set.emplace_back(
-            descriptor_writer.at(i).build(device, pool, tex.descriptor_set_layout));
+    for (auto& set : tex.descriptor_set) {
+        set = pool.allocate_descriptor_set(tex.descriptor_set_layout.get_descriptor_set_layout());
     }
-    tex.descriptor_writer = std::move(descriptor_writer);
+    tex.images = std::move(images);
     return tex;
 }
 
-void Texture::recreate_image(
-    const Device& device, const std::uint32_t frame_index,
-    const std::vector<std::pair<std::uint32_t, Builder::BuildInfo>>& bindings_infos) {
-    for (const auto& [binding, info] : bindings_infos) {
+void Texture::create_image(const Device& device, const std::uint32_t frame_index,
+                           const std::map<std::uint32_t, CreateImageInfo>& create_image_infos) {
+    for (const auto& [binding, info] : create_image_infos) {
         auto& image = images.at(binding);
         {  // destroy old image before create a new one
             auto _ = std::move(image.at(frame_index));
         }
-        image.at(frame_index) = Image::staging_image(
-            device, info.type, info.format, info.extent,
-            vk::ImageUsageFlagBits::eSampled | info.extra_usage_flags, info.memory_property_flags,
-            info.image_layout, info.write_callback);
+        if (info.write_callback.has_value()) {
+            image.at(frame_index) = Image::staging_image(
+                device, info.type, info.format, info.extent,
+                vk::ImageUsageFlagBits::eSampled | info.extra_usage_flags,
+                info.memory_property_flags, info.image_layout, info.write_callback.value());
+        } else {
+            image.at(frame_index) = Image(device, info.type, info.format, info.extent,
+                                          vk::ImageUsageFlagBits::eSampled | info.extra_usage_flags,
+                                          info.memory_property_flags, info.image_layout);
+        }
         descriptor_writer.at(frame_index)
             .write_image(binding, image.at(frame_index).descriptor_info(info.image_layout));
     }

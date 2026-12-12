@@ -26,6 +26,8 @@
 #include <spanstream>
 #include <stdexcept>
 
+#include "aglea/swap_chain.hpp"
+#include "aglea/texture.hpp"
 #include "assets.hpp"
 #include "camera.hpp"
 #include "controller.hpp"
@@ -179,10 +181,14 @@ void Game::load_textures() {
     };
 
     test_texture = Texture::Builder()
-                       .add_binding(device, 0,
-                                    Texture::Builder::BuildInfo(
-                                        vk::ImageType::e2D, vk::Format::eR8G8B8Unorm,
-                                        vk::Extent3D(frame->width, frame->height, 1),
-                                        vk::ShaderStageFlagBits::eAllGraphics, write_frame))
+                       .add_binding(device, 0, vk::ShaderStageFlagBits::eAllGraphics)
                        .build(device, descriptor_pool);
+
+    for (std::size_t i = 0; i < aglea::SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
+        test_texture.create_image(
+            device, i,
+            { { 0, aglea::Texture::CreateImageInfo(vk::ImageType::e2D, vk::Format::eR8G8B8Unorm,
+                                                   vk::Extent3D(frame->width, frame->height, 1),
+                                                   write_frame) } });
+    }
 }
