@@ -130,7 +130,7 @@ DescriptorWriter& DescriptorWriter::write_image(std::uint32_t binding,
 }
 
 vk::UniqueDescriptorSet DescriptorWriter::build(const Device& device, const DescriptorPool& pool,
-                                                const DescriptorSetLayout& set_layout) {
+                                                const DescriptorSetLayout& set_layout) const {
     vk::UniqueDescriptorSet set =
         pool.allocate_descriptor_set(set_layout.get_descriptor_set_layout());
     overwrite(device, set, set_layout);
@@ -138,20 +138,19 @@ vk::UniqueDescriptorSet DescriptorWriter::build(const Device& device, const Desc
 }
 
 void DescriptorWriter::overwrite(const Device& device, const vk::UniqueDescriptorSet& set,
-                                 const DescriptorSetLayout& set_layout) {
+                                 const DescriptorSetLayout& set_layout) const {
     std::vector<vk::WriteDescriptorSet> writes{};
     for (auto&& info : write_infos) {
         if (auto* bufferInfo = std::get_if<0>(&info.descriptor_info)) {
-            vk::BufferView* buffer_view = (bufferInfo->second) ? (&*bufferInfo->second) : nullptr;
+            const vk::BufferView* buffer_view =
+                (bufferInfo->second) ? (&*bufferInfo->second) : nullptr;
             writes.push_back(vk::WriteDescriptorSet(
-                *set, info.binding, {}, 1,
-                set_layout.bindings.find(info.binding)->second.descriptorType, nullptr,
-                &bufferInfo->first, buffer_view));
+                *set, info.binding, {}, 1, set_layout.bindings.at(info.binding).descriptorType,
+                nullptr, &bufferInfo->first, buffer_view));
         } else if (auto* imageInfo = std::get_if<1>(&info.descriptor_info)) {
             writes.push_back(vk::WriteDescriptorSet(
-                *set, info.binding, {}, 1,
-                set_layout.bindings.find(info.binding)->second.descriptorType, imageInfo, nullptr,
-                nullptr));
+                *set, info.binding, {}, 1, set_layout.bindings.at(info.binding).descriptorType,
+                imageInfo, nullptr, nullptr));
         }
     }
     device.get_logical_device()->updateDescriptorSets(writes, {});

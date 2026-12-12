@@ -111,9 +111,9 @@ class DescriptorWriter {
                                    std::optional<vk::BufferView> buffer_view = {});
     DescriptorWriter& write_image(std::uint32_t binding, vk::DescriptorImageInfo image_info);
     vk::UniqueDescriptorSet build(const Device& device, const DescriptorPool& pool,
-                                  const DescriptorSetLayout& set_layout);
+                                  const DescriptorSetLayout& set_layout) const;
     void overwrite(const Device& device, const vk::UniqueDescriptorSet& set,
-                   const DescriptorSetLayout& set_layout);
+                   const DescriptorSetLayout& set_layout) const;
 };
 
 };  // namespace aglea
