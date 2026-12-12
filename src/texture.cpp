@@ -91,7 +91,7 @@ void Texture::recreate_image(
                 vk::ImageUsageFlagBits::eSampled | info.extra_usage_flags,
                 info.memory_property_flags, info.image_layout, info.write_callback));
             descriptor_writer.at(i).write_image(binding,
-                                                image.at(i).descriptor_info(info.image_layout));
+                                                image.back().descriptor_info(info.image_layout));
         }
     }
 
