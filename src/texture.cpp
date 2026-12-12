@@ -85,7 +85,7 @@ void Texture::create_image(const Device& device, const std::uint32_t frame_index
 }
 
 const Image& Texture::get_image(std::uint32_t frame_index, std::uint32_t binding) const {
-    return images.at(binding).at(frame_index);
+    return images.at(frame_index).at(binding);
 }
 
 const vk::UniqueDescriptorSet& Texture::get_descriptor_set(std::uint32_t frame_index) const {
