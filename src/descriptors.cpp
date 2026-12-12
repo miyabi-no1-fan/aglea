@@ -112,7 +112,7 @@ DescriptorWriter& DescriptorWriter::write_buffer(std::uint32_t binding,
     // assert(set_layout.bindings.count(binding) == 1 && "Layout does not contain specified
     // binding"); assert(set_layout.bindings.find(binding)->second.descriptorCount == 1 &&
     //        "Binding single descriptor info, but binding expects multiple");
-    write_infos.emplace(binding, std::pair(buffer_info, buffer_view));
+    write_infos.insert_or_assign(binding, std::pair(buffer_info, buffer_view));
     return *this;
 }
 
@@ -121,7 +121,7 @@ DescriptorWriter& DescriptorWriter::write_image(std::uint32_t binding,
     // assert(set_layout.bindings.count(binding) == 1 && "Layout does not contain specified
     // binding"); assert(set_layout.bindings.find(binding)->second.descriptorCount == 1 &&
     //        "Binding single descriptor info, but binding expects multiple");
-    write_infos.emplace(binding, image_info);
+    write_infos.insert_or_assign(binding, image_info);
     return *this;
 }
 
