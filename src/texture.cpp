@@ -27,37 +27,29 @@
 
 namespace aglea {
 
-Texture::Builder& Texture::Builder::add_binding(const Device& device, std::uint32_t binding,
-                                                vk::ShaderStageFlags shader_stage_flags) {
-    if (!sampler) {
-        sampler = vk::UniqueSampler(
-            device.get_logical_device()->createSamplerUnique(vk::SamplerCreateInfo(
-                {}, vk::Filter::eLinear, vk::Filter::eLinear, vk::SamplerMipmapMode::eNearest,
-                vk::SamplerAddressMode::eClampToEdge, vk::SamplerAddressMode::eClampToEdge,
-                vk::SamplerAddressMode::eClampToEdge, 0, vk::False, 0, vk::False,
-                vk::CompareOp::eNever, 0, 0, vk::BorderColor::eFloatOpaqueBlack, vk::False)));
+Texture::Texture(const Device& device, const DescriptorPool& pool,
+                 std::map<std::uint32_t, vk::ShaderStageFlags> shader_stages_flags) {
+    sampler =
+        vk::UniqueSampler(device.get_logical_device()->createSamplerUnique(vk::SamplerCreateInfo(
+            {}, vk::Filter::eLinear, vk::Filter::eLinear, vk::SamplerMipmapMode::eNearest,
+            vk::SamplerAddressMode::eClampToEdge, vk::SamplerAddressMode::eClampToEdge,
+            vk::SamplerAddressMode::eClampToEdge, 0, vk::False, 0, vk::False, vk::CompareOp::eNever,
+            0, 0, vk::BorderColor::eFloatOpaqueBlack, vk::False)));
+
+    DescriptorSetLayout::Builder descriptor_set_layout_builder;
+    for (auto& [binding, shader_stage_flags] : shader_stages_flags) {
+        descriptor_set_layout_builder.add_binding(
+            binding, vk::DescriptorType::eCombinedImageSampler, shader_stage_flags, &*sampler);
+
+        for (auto& image : images) {
+            image[binding] = {};
+        }
     }
+    descriptor_set_layout = descriptor_set_layout_builder.build(device);
 
-    descriptor_set_layout_builder.add_binding(
-        binding, vk::DescriptorType::eCombinedImageSampler, shader_stage_flags,
-        &*sampler);  // variable `sampler` must outlive `descriptor_set_layout_builder.build`
-
-    for (auto& image : images) {
-        image[binding] = {};
+    for (auto& set : descriptor_set) {
+        set = pool.allocate_descriptor_set(descriptor_set_layout.get_descriptor_set_layout());
     }
-
-    return *this;
-}
-
-Texture Texture::Builder::build(const Device& device, const DescriptorPool& pool) {
-    Texture tex;
-    tex.descriptor_set_layout = descriptor_set_layout_builder.build(device);
-    tex.sampler = std::move(sampler);  // already outlive descriptor_set_layout_builder.build here
-    for (auto& set : tex.descriptor_set) {
-        set = pool.allocate_descriptor_set(tex.descriptor_set_layout.get_descriptor_set_layout());
-    }
-    tex.images = std::move(images);
-    return tex;
 }
 
 void Texture::create_image(const Device& device, const std::uint32_t frame_index,

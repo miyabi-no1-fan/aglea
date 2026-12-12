@@ -180,9 +180,7 @@ void Game::load_textures() {
         }
     };
 
-    test_texture = Texture::Builder()
-                       .add_binding(device, 0, vk::ShaderStageFlagBits::eAllGraphics)
-                       .build(device, descriptor_pool);
+    test_texture = Texture(device, descriptor_pool, { { 0, vk::ShaderStageFlagBits::eFragment } });
 
     for (std::size_t i = 0; i < aglea::SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
         test_texture.create_image(

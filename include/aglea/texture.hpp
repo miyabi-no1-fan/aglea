@@ -39,18 +39,10 @@ class Texture {
     vk::UniqueSampler sampler;
 
    public:
-    class Builder {
-        std::array<std::map<std::uint32_t, Image>, SwapChain::MAX_FRAMES_IN_FLIGHT> images;
-        DescriptorSetLayout::Builder descriptor_set_layout_builder;
-        vk::UniqueSampler sampler;
-
-       public:
-        Builder& add_binding(const Device& device, std::uint32_t binding,
-                             vk::ShaderStageFlags shader_stage_flags);
-        Texture build(const Device& device, const DescriptorPool& pool);
-    };
-
     Texture() = default;
+    // shader_stages_flags[binding]
+    Texture(const Device& device, const DescriptorPool& pool,
+            std::map<std::uint32_t, vk::ShaderStageFlags> shader_stages_flags);
 
     Texture(const Texture&) = delete;
     Texture& operator=(const Texture&) = delete;
