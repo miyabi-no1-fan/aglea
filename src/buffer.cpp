@@ -94,7 +94,7 @@ void Buffer::unmap() {
     }
 }
 
-void Buffer::write_to_buffer(void* data, vk::DeviceSize size, vk::DeviceSize offset) {
+void Buffer::write_to_buffer(const void* data, vk::DeviceSize size, vk::DeviceSize offset) {
     if (size == vk::WholeSize) {
         memcpy(mapped.value(), data, buffer_size);
     } else {
@@ -134,7 +134,7 @@ vk::DescriptorBufferInfo Buffer::descriptor_info(vk::DeviceSize size, vk::Device
 /**
  * Copies "instanceSize" bytes of data to the mapped buffer at an offset of index * alignmentSize
  */
-void Buffer::write_to_index(void* data, int index) {
+void Buffer::write_to_index(const void* data, int index) {
     write_to_buffer(data, instance_size, index * alignment_size);
 }
 

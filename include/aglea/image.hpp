@@ -56,7 +56,6 @@ class Image {
     void map(vk::DeviceSize size = vk::WholeSize, vk::DeviceSize offset = 0);
     void unmap();
 
-    void write_to_image(void* data, vk::DeviceSize size, vk::DeviceSize offset);
     void flush(vk::DeviceSize size = vk::WholeSize, vk::DeviceSize offset = 0);
     vk::DescriptorImageInfo descriptor_info(vk::ImageLayout layout = {},
                                             const vk::UniqueSampler& sampler = {}) const;

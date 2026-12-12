@@ -57,14 +57,14 @@ class Buffer {
     void map(vk::DeviceSize size = vk::WholeSize, vk::DeviceSize offset = 0);
     void unmap();
 
-    void write_to_buffer(void* data, vk::DeviceSize size = vk::WholeSize,
+    void write_to_buffer(const void* data, vk::DeviceSize size = vk::WholeSize,
                          vk::DeviceSize offset = 0);
     void flush(vk::DeviceSize size = vk::WholeSize, vk::DeviceSize offset = 0);
     vk::DescriptorBufferInfo descriptor_info(vk::DeviceSize size = vk::WholeSize,
                                              vk::DeviceSize offset = 0) const;
     void invalidate(vk::DeviceSize size = vk::WholeSize, vk::DeviceSize offset = 0);
 
-    void write_to_index(void* data, int index);
+    void write_to_index(const void* data, int index);
     void flush_index(int index);
     vk::DescriptorBufferInfo index_descriptor_info(int index) const;
     void invalidate_index(int index);
