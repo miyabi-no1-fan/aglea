@@ -76,9 +76,8 @@ void Renderer::acquire_next_frame() {
 void Renderer::submit_frame() {
     assert(current_image_index.has_value());
     try {
-        auto frame_index = swap_chain.current_frame_index();
-        auto res = swap_chain.submit_command_buffer(command_buffers[frame_index],
-                                                    current_image_index.value());
+        auto res = swap_chain.submit_command_buffer(
+            command_buffers.at(swap_chain.current_frame_index()), current_image_index.value());
         if (res == vk::Result::eSuboptimalKHR || window->was_window_resized()) {
             window->reset_window_resized_flag();
             recreate_swap_chain();
@@ -92,7 +91,7 @@ void Renderer::submit_frame() {
 
 const vk::UniqueCommandBuffer& Renderer::current_command_buffer() const {
     assert(current_image_index.has_value());
-    return command_buffers[current_frame_index()];
+    return command_buffers.at(current_frame_index());
 }
 
 std::uint32_t Renderer::current_frame_index() const {

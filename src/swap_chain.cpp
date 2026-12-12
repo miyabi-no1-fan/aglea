@@ -40,7 +40,7 @@ SwapChain::SwapChain(const Device& device, vk::Extent2D extent, const SwapChain*
 
 std::uint32_t SwapChain::acquire_next_image() {
     auto res = device->get_logical_device()->waitForFences(
-        *in_flight_fences[current_frame], vk::True, std::numeric_limits<std::uint64_t>::max());
+        *in_flight_fences.at(current_frame), vk::True, std::numeric_limits<std::uint64_t>::max());
     if (res != vk::Result::eSuccess)
         throw std::runtime_error(
             "SwapChain::acquire_next_image: waitForFences failed. Vulkan Error code: " +
@@ -48,31 +48,31 @@ std::uint32_t SwapChain::acquire_next_image() {
 
     return device->get_logical_device()
         ->acquireNextImageKHR(*swap_chain, std::numeric_limits<std::uint64_t>::max(),
-                              *image_available_semaphores[current_frame], nullptr)
+                              *image_available_semaphores.at(current_frame), nullptr)
         .value;
 }
 
 vk::Result SwapChain::submit_command_buffer(const vk::UniqueCommandBuffer& buffer,
                                             std::uint32_t image_index) {
-    if (images_in_flight[image_index]) {
+    if (images_in_flight.at(image_index)) {
         auto res = device->get_logical_device()->waitForFences(
-            images_in_flight[image_index], vk::True, std::numeric_limits<std::uint64_t>::max());
+            images_in_flight.at(image_index), vk::True, std::numeric_limits<std::uint64_t>::max());
         if (res != vk::Result::eSuccess)
             throw std::runtime_error(
                 "SwapChain::submint_command_buffer: waitForFences failed. Vulkan Error code: " +
                 std::to_string((int)res));
     }
-    images_in_flight[image_index] = *in_flight_fences[current_frame];
+    images_in_flight.at(image_index) = *in_flight_fences.at(current_frame);
 
     vk::PipelineStageFlags waitStages[] = { vk::PipelineStageFlagBits::eColorAttachmentOutput };
 
-    device->get_logical_device()->resetFences(*in_flight_fences[current_frame]);
+    device->get_logical_device()->resetFences(*in_flight_fences.at(current_frame));
     device->get_graphics_queue()->submit(
-        vk::SubmitInfo(*image_available_semaphores[current_frame], waitStages, *buffer,
-                       *render_finished_semaphores[image_index]),
-        *in_flight_fences[current_frame]);
-    auto res = device->get_present_queue()->presentKHR(
-        vk::PresentInfoKHR(*render_finished_semaphores[image_index], *swap_chain, image_index, {}));
+        vk::SubmitInfo(*image_available_semaphores.at(current_frame), waitStages, *buffer,
+                       *render_finished_semaphores.at(image_index)),
+        *in_flight_fences.at(current_frame));
+    auto res = device->get_present_queue()->presentKHR(vk::PresentInfoKHR(
+        *render_finished_semaphores.at(image_index), *swap_chain, image_index, {}));
 
     current_frame = (current_frame + 1) % MAX_FRAMES_IN_FLIGHT;
 
@@ -124,9 +124,9 @@ void SwapChain::create_swap_chain(const SwapChain* old_swap_chain) {
 void SwapChain::create_image_views() {
     swap_chain_image_views.resize(swap_chain_images.size());
     for (std::size_t i = 0; i < swap_chain_images.size(); i++) {
-        swap_chain_image_views[i] =
+        swap_chain_image_views.at(i) =
             device->get_logical_device()->createImageViewUnique(vk::ImageViewCreateInfo(
-                {}, swap_chain_images[i], vk::ImageViewType::e2D, swap_chain_image_format, {},
+                {}, swap_chain_images.at(i), vk::ImageViewType::e2D, swap_chain_image_format, {},
                 vk::ImageSubresourceRange(vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1)));
     }
 }
@@ -171,8 +171,8 @@ void SwapChain::create_render_pass() {
 void SwapChain::create_framebuffers() {
     frame_buffers.resize(image_count());
     for (size_t i = 0; i < image_count(); i++) {
-        vk::ImageView attachments[] = { *swap_chain_image_views[i], *depth_image_views[i] };
-        frame_buffers[i] = device->get_logical_device()->createFramebufferUnique(
+        vk::ImageView attachments[] = { *swap_chain_image_views.at(i), *depth_image_views.at(i) };
+        frame_buffers.at(i) = device->get_logical_device()->createFramebufferUnique(
             vk::FramebufferCreateInfo({}, *render_pass, attachments, width(), height(), 1));
     }
 }
@@ -185,22 +185,23 @@ void SwapChain::create_depth_resources() {
     depth_image_views.resize(image_count());
 
     for (size_t i = 0; i < depth_images.size(); i++) {
-        depth_images[i] = device->get_logical_device()->createImageUnique(vk::ImageCreateInfo(
+        depth_images.at(i) = device->get_logical_device()->createImageUnique(vk::ImageCreateInfo(
             {}, vk::ImageType::e2D, swap_chain_depth_format, vk::Extent3D(width(), height(), 1), 1,
             1, vk::SampleCountFlagBits::e1, vk::ImageTiling::eOptimal,
             vk::ImageUsageFlagBits::eDepthStencilAttachment, vk::SharingMode::eExclusive, {},
             vk::ImageLayout::eUndefined));
         vk::MemoryRequirements mem_requirements =
-            device->get_logical_device()->getImageMemoryRequirements(*depth_images[i]);
-        depth_image_memorys[i] =
+            device->get_logical_device()->getImageMemoryRequirements(*depth_images.at(i));
+        depth_image_memorys.at(i) =
             device->get_logical_device()->allocateMemoryUnique(vk::MemoryAllocateInfo(
                 mem_requirements.size,
                 device->find_memory_type(mem_requirements.memoryTypeBits,
                                          vk::MemoryPropertyFlagBits::eDeviceLocal)));
-        device->get_logical_device()->bindImageMemory(*depth_images[i], *depth_image_memorys[i], 0);
-        depth_image_views[i] =
+        device->get_logical_device()->bindImageMemory(*depth_images.at(i),
+                                                      *depth_image_memorys.at(i), 0);
+        depth_image_views.at(i) =
             device->get_logical_device()->createImageViewUnique(vk::ImageViewCreateInfo(
-                {}, *depth_images[i], vk::ImageViewType::e2D, swap_chain_depth_format, {},
+                {}, *depth_images.at(i), vk::ImageViewType::e2D, swap_chain_depth_format, {},
                 vk::ImageSubresourceRange(vk::ImageAspectFlagBits::eDepth, 0, 1, 0, 1)));
     }
 }
@@ -212,15 +213,15 @@ void SwapChain::create_sync_objects() {
     images_in_flight.resize(image_count());
 
     for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-        image_available_semaphores[i] =
+        image_available_semaphores.at(i) =
             device->get_logical_device()->createSemaphoreUnique(vk::SemaphoreCreateInfo());
-        in_flight_fences[i] = device->get_logical_device()->createFenceUnique(
+        in_flight_fences.at(i) = device->get_logical_device()->createFenceUnique(
             vk::FenceCreateInfo(vk::FenceCreateFlagBits::eSignaled));
     }
     for (size_t i = 0; i < image_count(); i++) {
-        render_finished_semaphores[i] =
+        render_finished_semaphores.at(i) =
             device->get_logical_device()->createSemaphoreUnique(vk::SemaphoreCreateInfo());
-        images_in_flight[i] = nullptr;
+        images_in_flight.at(i) = nullptr;
     }
 }
 
@@ -236,7 +237,7 @@ vk::SurfaceFormatKHR SwapChain::choose_swap_surface_format(
     };
     for (const auto& format : preffered_surface_formats)
         if (available_formats.contains(format)) return format;
-    return _available_formats[0];
+    return _available_formats.at(0);
 }
 
 vk::PresentModeKHR SwapChain::choose_swap_present_mode(

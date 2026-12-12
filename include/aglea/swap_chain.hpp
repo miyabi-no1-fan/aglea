@@ -60,11 +60,13 @@ class SwapChain {
     SwapChain(SwapChain&&) noexcept = default;
     SwapChain& operator=(SwapChain&&) noexcept = default;
 
-    const vk::UniqueFramebuffer& get_frame_buffer(int index) const { return frame_buffers[index]; }
+    const vk::UniqueFramebuffer& get_frame_buffer(int index) const {
+        return frame_buffers.at(index);
+    }
     std::size_t current_frame_index() const { return current_frame; }
     const vk::UniqueRenderPass& get_render_pass() const { return render_pass; }
     const vk::UniqueImageView& get_image_view(int index) const {
-        return swap_chain_image_views[index];
+        return swap_chain_image_views.at(index);
     }
     std::size_t image_count() const { return swap_chain_images.size(); }
     vk::Format get_swap_chain_image_format() const { return swap_chain_image_format; }

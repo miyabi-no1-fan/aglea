@@ -32,8 +32,8 @@ DescriptorSetLayout::Builder& DescriptorSetLayout::Builder::add_binding(
     std::uint32_t binding, vk::DescriptorType descriptor_type, vk::ShaderStageFlags stage_flags,
     const vk::Sampler* immutable_sampler) {
     assert(bindings.count(binding) == 0 && "Binding already in use");
-    bindings[binding] =
-        vk::DescriptorSetLayoutBinding(binding, descriptor_type, 1, stage_flags, immutable_sampler);
+    bindings.emplace(binding, vk::DescriptorSetLayoutBinding(binding, descriptor_type, 1,
+                                                             stage_flags, immutable_sampler));
     return *this;
 }
 
@@ -90,8 +90,10 @@ DescriptorPool::DescriptorPool(const Device& device, std::uint32_t max_sets,
 
 vk::UniqueDescriptorSet DescriptorPool::allocate_descriptor_set(
     const vk::UniqueDescriptorSetLayout& descriptor_set_layout) const {
-    return std::move(device->get_logical_device()->allocateDescriptorSetsUnique(
-        vk::DescriptorSetAllocateInfo(*descriptor_pool, *descriptor_set_layout))[0]);
+    return std::move(device->get_logical_device()
+                         ->allocateDescriptorSetsUnique(vk::DescriptorSetAllocateInfo(
+                             *descriptor_pool, *descriptor_set_layout))
+                         .at(0));
 }
 
 void DescriptorPool::free_descriptor_set(const std::vector<vk::DescriptorSet>& descriptors) const {

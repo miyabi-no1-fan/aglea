@@ -143,8 +143,8 @@ static inline constexpr C div_ceil(const A& a, const B& b) {
 
 vk::DeviceSize Image::get_image_size(vk::Format format, vk::Extent3D extent) {
     auto be = vk::blockExtent(format);
-    return vk::DeviceSize(vk::blockSize(format)) * div_ceil(extent.width, be[0]) *
-           div_ceil(extent.height, be[1]) * div_ceil(extent.depth, be[2]);
+    return vk::DeviceSize(vk::blockSize(format)) * div_ceil(extent.width, be.at(0)) *
+           div_ceil(extent.height, be.at(1)) * div_ceil(extent.depth, be.at(2));
 }
 
 };  // namespace aglea

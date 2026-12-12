@@ -89,8 +89,11 @@ class Device {
     // void f(vk::UniqueCommandBuffer& cmd);
     template <typename F>
     void single_time_commands(F&& f) const {
-        vk::UniqueCommandBuffer cmd = std::move(logical_device->allocateCommandBuffersUnique(
-            vk::CommandBufferAllocateInfo(*command_pool, vk::CommandBufferLevel::ePrimary, 1))[0]);
+        vk::UniqueCommandBuffer cmd =
+            std::move(logical_device
+                          ->allocateCommandBuffersUnique(vk::CommandBufferAllocateInfo(
+                              *command_pool, vk::CommandBufferLevel::ePrimary, 1))
+                          .at(0));
 
         cmd->begin(vk::CommandBufferBeginInfo(vk::CommandBufferUsageFlagBits::eOneTimeSubmit));
         (void)f(cmd);

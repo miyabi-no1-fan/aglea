@@ -55,9 +55,9 @@ void Model::create_vertex_buffers(const Device& device, const std::vector<Vertex
     assert(vertices.size() >= 3 && "Vertex count must be at least 3");
 
     vertex_buffer = Buffer::staging_buffer(
-        device, sizeof(vertices[0]), vertices.size(), vk::BufferUsageFlagBits::eVertexBuffer,
+        device, sizeof(vertices.at(0)), vertices.size(), vk::BufferUsageFlagBits::eVertexBuffer,
         vk::MemoryPropertyFlagBits::eDeviceLocal, [&vertices](void* mapped) {
-            std::memcpy(mapped, vertices.data(), vertices.size() * sizeof(vertices[0]));
+            std::memcpy(mapped, vertices.data(), vertices.size() * sizeof(vertices.at(0)));
         });
 }
 
@@ -68,9 +68,9 @@ void Model::create_index_buffers(const Device& device, const std::vector<std::ui
     }
 
     index_buffer = Buffer::staging_buffer(
-        device, sizeof(indices[0]), indices.size(), vk::BufferUsageFlagBits::eIndexBuffer,
+        device, sizeof(indices.at(0)), indices.size(), vk::BufferUsageFlagBits::eIndexBuffer,
         vk::MemoryPropertyFlagBits::eDeviceLocal, [&indices](void* mapped) {
-            std::memcpy(mapped, indices.data(), indices.size() * sizeof(indices[0]));
+            std::memcpy(mapped, indices.data(), indices.size() * sizeof(indices.at(0)));
         });
 }
 
@@ -86,7 +86,7 @@ void Model::bind(const vk::UniqueCommandBuffer& cmd) const {
 
 std::vector<vk::VertexInputBindingDescription> Model::Vertex::get_binding_descriptions() {
     std::vector<vk::VertexInputBindingDescription> binding_descriptions(1);
-    binding_descriptions[0] =
+    binding_descriptions.at(0) =
         vk::VertexInputBindingDescription(0, sizeof(Vertex), vk::VertexInputRate::eVertex);
     return binding_descriptions;
 }
@@ -122,39 +122,39 @@ std::shared_ptr<Model> Model::create_model_from_file(const Device& device, std::
 
             if (index.vertex_index >= 0) {
                 vertex.position = {
-                    attrib.vertices[3 * index.vertex_index + 0],
-                    attrib.vertices[3 * index.vertex_index + 1],
-                    attrib.vertices[3 * index.vertex_index + 2],
+                    attrib.vertices.at(3 * index.vertex_index + 0),
+                    attrib.vertices.at(3 * index.vertex_index + 1),
+                    attrib.vertices.at(3 * index.vertex_index + 2),
                 };
 
                 vertex.color = {
-                    attrib.colors[3 * index.vertex_index + 0],
-                    attrib.colors[3 * index.vertex_index + 1],
-                    attrib.colors[3 * index.vertex_index + 2],
+                    attrib.colors.at(3 * index.vertex_index + 0),
+                    attrib.colors.at(3 * index.vertex_index + 1),
+                    attrib.colors.at(3 * index.vertex_index + 2),
                 };
             }
 
             if (index.normal_index >= 0) {
                 vertex.normal = {
-                    attrib.normals[3 * index.normal_index + 0],
-                    attrib.normals[3 * index.normal_index + 1],
-                    attrib.normals[3 * index.normal_index + 2],
+                    attrib.normals.at(3 * index.normal_index + 0),
+                    attrib.normals.at(3 * index.normal_index + 1),
+                    attrib.normals.at(3 * index.normal_index + 2),
                 };
             }
 
             if (index.texcoord_index >= 0) {
                 vertex.texcoord = {
-                    attrib.texcoords[2 * index.texcoord_index + 0],
-                    1.0f - attrib.texcoords[2 * index.texcoord_index + 1],
+                    attrib.texcoords.at(2 * index.texcoord_index + 0),
+                    1.0f - attrib.texcoords.at(2 * index.texcoord_index + 1),
                 };
             }
 
             if (unique_vertices.count(vertex) == 0) {
-                unique_vertices[vertex] = static_cast<std::uint32_t>(vertices.size());
+                unique_vertices.emplace(vertex, static_cast<std::uint32_t>(vertices.size()));
                 vertices.push_back(vertex);
             }
 
-            indices.push_back(unique_vertices[vertex]);
+            indices.push_back(unique_vertices.at(vertex));
         }
     }
 

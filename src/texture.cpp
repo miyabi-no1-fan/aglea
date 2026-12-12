@@ -56,7 +56,8 @@ Texture::Builder& Texture::Builder::add_binding(const Device& device, std::uint3
 
     descriptor_writer.resize(SwapChain::MAX_FRAMES_IN_FLIGHT);
     for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
-        descriptor_writer[i].write_image(binding, image[i].descriptor_info(info.image_layout));
+        descriptor_writer.at(i).write_image(binding,
+                                            image.at(i).descriptor_info(info.image_layout));
     }
 
     images.emplace(binding, std::move(image));
@@ -71,7 +72,7 @@ Texture Texture::Builder::build(const Device& device, const DescriptorPool& pool
     tex.descriptor_set.reserve(SwapChain::MAX_FRAMES_IN_FLIGHT);
     for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
         tex.descriptor_set.emplace_back(
-            descriptor_writer[i].build(device, pool, tex.descriptor_set_layout));
+            descriptor_writer.at(i).build(device, pool, tex.descriptor_set_layout));
     }
     return tex;
 }
@@ -82,25 +83,26 @@ void Texture::recreate_image(
     for (const auto& [binding, info] : bindings_infos) {
         auto& image = images.at(binding);
         for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
-            image[i] = Image::staging_image(
+            image.at(i) = Image::staging_image(
                 device, info.type, info.format, info.extent,
                 vk::ImageUsageFlagBits::eSampled | info.extra_usage_flags,
                 info.memory_property_flags, info.image_layout, info.write_callback);
-            descriptor_writer[i].write_image(binding, image[i].descriptor_info(info.image_layout));
+            descriptor_writer.at(i).write_image(binding,
+                                                image.at(i).descriptor_info(info.image_layout));
         }
     }
 
     for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
-        descriptor_writer[i].overwrite(device, descriptor_set[i], descriptor_set_layout);
+        descriptor_writer.at(i).overwrite(device, descriptor_set.at(i), descriptor_set_layout);
     }
 }
 
 const Image& Texture::get_image(std::uint32_t frame_index, std::uint32_t binding) const {
-    return images.at(binding)[frame_index];
+    return images.at(binding).at(frame_index);
 }
 
 const vk::UniqueDescriptorSet& Texture::get_descriptor_set(std::uint32_t frame_index) const {
-    return descriptor_set[frame_index];
+    return descriptor_set.at(frame_index);
 }
 
 }  // namespace aglea
