@@ -102,13 +102,13 @@ class Texture {
     // info.shader_stage_flags will be ignore
     void recreate_image(const Device& device, std::uint32_t bindings,
                         const Builder::BuildInfo& infos) {
-        recreate_image(device, std::vector{ bindings }, std::vector{ infos });
+        recreate_image(device, { { bindings, infos } });
     }
 
     // info.shader_stage_flags will be ignore
-    // binding.size() must equal to infos.size()
-    void recreate_image(const Device& device, const std::vector<std::uint32_t>& bindings,
-                        const std::vector<Builder::BuildInfo>& infos);
+    void recreate_image(
+        const Device& device,
+        const std::vector<std::pair<std::uint32_t, Builder::BuildInfo>>& bindings_infos);
 };
 
 }  // namespace aglea

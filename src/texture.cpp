@@ -17,10 +17,10 @@
 */
 #include "texture.hpp"
 
-#include <algorithm>
 #include <cstddef>
 #include <cstring>
 #include <utility>
+#include <vector>
 #include <vulkan/vulkan.hpp>
 
 #include "descriptors.hpp"
@@ -76,11 +76,10 @@ Texture Texture::Builder::build(const Device& device, const DescriptorPool& pool
     return tex;
 }
 
-void Texture::recreate_image(const Device& device, const std::vector<std::uint32_t>& bindings,
-                             const std::vector<Builder::BuildInfo>& infos) {
-    for (std::size_t x = 0; x < std::min(bindings.size(), infos.size()); x++) {
-        auto binding = bindings[x];
-        auto info = infos[x];
+void Texture::recreate_image(
+    const Device& device,
+    const std::vector<std::pair<std::uint32_t, Builder::BuildInfo>>& bindings_infos) {
+    for (const auto& [binding, info] : bindings_infos) {
         auto& image = images.at(binding);
         for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
             image[i] = Image::staging_image(
