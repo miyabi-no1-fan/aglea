@@ -79,25 +79,22 @@ Texture Texture::Builder::build(const Device& device, const DescriptorPool& pool
 }
 
 void Texture::recreate_image(
-    const Device& device,
+    const Device& device, const std::uint32_t frame_index,
     const std::vector<std::pair<std::uint32_t, Builder::BuildInfo>>& bindings_infos) {
     for (const auto& [binding, info] : bindings_infos) {
         auto& image = images.at(binding);
-        image.clear();
-        image.reserve(SwapChain::MAX_FRAMES_IN_FLIGHT);
-        for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
-            image.emplace_back(Image::staging_image(
-                device, info.type, info.format, info.extent,
-                vk::ImageUsageFlagBits::eSampled | info.extra_usage_flags,
-                info.memory_property_flags, info.image_layout, info.write_callback));
-            descriptor_writer.at(i).write_image(binding,
-                                                image.back().descriptor_info(info.image_layout));
+        {  // destroy old image before create a new one
+            auto _ = std::move(image.at(frame_index));
         }
+        image.at(frame_index) = Image::staging_image(
+            device, info.type, info.format, info.extent,
+            vk::ImageUsageFlagBits::eSampled | info.extra_usage_flags, info.memory_property_flags,
+            info.image_layout, info.write_callback);
+        descriptor_writer.at(frame_index)
+            .write_image(binding, image.at(frame_index).descriptor_info(info.image_layout));
     }
-
-    for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
-        descriptor_writer.at(i).overwrite(device, descriptor_set.at(i), descriptor_set_layout);
-    }
+    descriptor_writer.at(frame_index)
+        .overwrite(device, descriptor_set.at(frame_index), descriptor_set_layout);
 }
 
 const Image& Texture::get_image(std::uint32_t frame_index, std::uint32_t binding) const {

@@ -100,14 +100,14 @@ class Texture {
     }
 
     // info.shader_stage_flags will be ignore
-    void recreate_image(const Device& device, std::uint32_t bindings,
-                        const Builder::BuildInfo& infos) {
-        recreate_image(device, { { bindings, infos } });
+    void recreate_image(const Device& device, const std::uint32_t frame_index,
+                        std::uint32_t bindings, const Builder::BuildInfo& infos) {
+        recreate_image(device, frame_index, { { bindings, infos } });
     }
 
     // info.shader_stage_flags will be ignore
     void recreate_image(
-        const Device& device,
+        const Device& device, const std::uint32_t frame_index,
         const std::vector<std::pair<std::uint32_t, Builder::BuildInfo>>& bindings_infos);
 };
 
