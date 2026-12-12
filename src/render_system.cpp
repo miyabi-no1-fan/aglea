@@ -45,7 +45,7 @@ RenderSystem::RenderSystem(const Device& device,
     create_pipeline(device, render_pass, vertex_shader_code, fragment_shader_code, pipeline_config);
 }
 
-void RenderSystem::render(FrameInfo& frame) {
+void RenderSystem::render(const FrameInfo& frame) {
     const auto& cmd = frame.command_buffer;
     if (frame.objects.empty()) return;
     pipeline.bind(cmd);

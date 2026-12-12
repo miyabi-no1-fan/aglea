@@ -42,7 +42,7 @@ class RenderSystem {
     RenderSystem(RenderSystem&&) noexcept = default;
     RenderSystem& operator=(RenderSystem&&) noexcept = default;
 
-    void render(FrameInfo& frame_info);
+    void render(const FrameInfo& frame_info);
 
    private:
     void create_pipeline_layout(const Device& device,

@@ -8,11 +8,10 @@
 namespace aglea {
 
 struct FrameInfo {
-    const std::vector<vk::DescriptorSet>& descriptor_sets;
+    std::vector<vk::DescriptorSet> descriptor_sets;
     const vk::UniqueCommandBuffer& command_buffer;
-    std::uint32_t index;
     Object::Map& objects;
-    float dt;
+    std::uint32_t index;
 };
 
 }  // namespace aglea

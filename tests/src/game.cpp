@@ -122,12 +122,13 @@ void Game::play() {
         {  // render
             renderer.begin_frame();
 
-            FrameInfo frame{ { *global_descriptor_set[renderer.current_frame_index()],
-                               *test_texture.get_descriptor_set(renderer.current_frame_index()) },
-                             renderer.current_command_buffer(),
-                             renderer.current_frame_index(),
-                             objects,
-                             dt };
+            FrameInfo frame{
+                { *global_descriptor_set[renderer.current_frame_index()],
+                  *test_texture.get_descriptor_set(renderer.current_frame_index()) },
+                renderer.current_command_buffer(),
+                objects,
+                renderer.current_frame_index(),
+            };
 
             {
                 auto* ubo = static_cast<GlobalUniformBuffer*>(
