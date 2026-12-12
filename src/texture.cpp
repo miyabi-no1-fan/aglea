@@ -42,7 +42,9 @@ Texture::Builder& Texture::Builder::add_binding(const Device& device, std::uint3
         binding, vk::DescriptorType::eCombinedImageSampler, shader_stage_flags,
         &*sampler);  // variable `sampler` must outlive `descriptor_set_layout_builder.build`
 
-    images[binding] = {};
+    for (auto& image : images) {
+        image[binding] = {};
+    }
 
     return *this;
 }
@@ -61,22 +63,22 @@ Texture Texture::Builder::build(const Device& device, const DescriptorPool& pool
 void Texture::create_image(const Device& device, const std::uint32_t frame_index,
                            const std::map<std::uint32_t, CreateImageInfo>& create_image_infos) {
     for (const auto& [binding, info] : create_image_infos) {
-        auto& image = images.at(binding);
+        auto& image = images.at(frame_index).at(binding);
         {  // destroy old image before create a new one
-            auto _ = std::move(image.at(frame_index));
+            auto _ = std::move(image);
         }
         if (info.write_callback.has_value()) {
-            image.at(frame_index) = Image::staging_image(
-                device, info.type, info.format, info.extent,
-                vk::ImageUsageFlagBits::eSampled | info.extra_usage_flags,
-                info.memory_property_flags, info.image_layout, info.write_callback.value());
+            image = Image::staging_image(device, info.type, info.format, info.extent,
+                                         vk::ImageUsageFlagBits::eSampled | info.extra_usage_flags,
+                                         info.memory_property_flags, info.image_layout,
+                                         info.write_callback.value());
         } else {
-            image.at(frame_index) = Image(device, info.type, info.format, info.extent,
-                                          vk::ImageUsageFlagBits::eSampled | info.extra_usage_flags,
-                                          info.memory_property_flags, info.image_layout);
+            image = Image(device, info.type, info.format, info.extent,
+                          vk::ImageUsageFlagBits::eSampled | info.extra_usage_flags,
+                          info.memory_property_flags, info.image_layout);
         }
         descriptor_writer.at(frame_index)
-            .write_image(binding, image.at(frame_index).descriptor_info(info.image_layout));
+            .write_image(binding, image.descriptor_info(info.image_layout));
     }
     descriptor_writer.at(frame_index)
         .overwrite(device, descriptor_set.at(frame_index), descriptor_set_layout);

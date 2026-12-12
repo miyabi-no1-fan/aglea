@@ -35,12 +35,12 @@ class Texture {
     DescriptorSetLayout descriptor_set_layout;
     std::array<vk::UniqueDescriptorSet, SwapChain::MAX_FRAMES_IN_FLIGHT> descriptor_set;
     std::array<DescriptorWriter, SwapChain::MAX_FRAMES_IN_FLIGHT> descriptor_writer;
-    std::map<std::uint32_t, std::array<Image, SwapChain::MAX_FRAMES_IN_FLIGHT>> images;
+    std::array<std::map<std::uint32_t, Image>, SwapChain::MAX_FRAMES_IN_FLIGHT> images;
     vk::UniqueSampler sampler;
 
    public:
     class Builder {
-        std::map<std::uint32_t, std::array<Image, SwapChain::MAX_FRAMES_IN_FLIGHT>> images;
+        std::array<std::map<std::uint32_t, Image>, SwapChain::MAX_FRAMES_IN_FLIGHT> images;
         DescriptorSetLayout::Builder descriptor_set_layout_builder;
         vk::UniqueSampler sampler;
 
