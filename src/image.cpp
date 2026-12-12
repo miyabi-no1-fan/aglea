@@ -17,7 +17,7 @@
 */
 #include "image.hpp"
 
-#include <optional>
+#include <memory>
 #include <vulkan/vulkan.hpp>
 #include <vulkan/vulkan_format_traits.hpp>
 
@@ -114,14 +114,14 @@ Image Image::staging_image(const Device& device, vk::ImageType type, vk::Format 
 }
 
 void Image::map(vk::DeviceSize size, vk::DeviceSize offset) {
-    if (mapped.has_value()) return;
-    mapped = static_cast<void*>(device->get_logical_device()->mapMemory(*memory, offset, size));
+    if (mapped) return;
+    *mapped = static_cast<void*>(device->get_logical_device()->mapMemory(*memory, offset, size));
 }
 
 void Image::unmap() {
-    if (mapped.has_value()) {
+    if (mapped) {
         device->get_logical_device()->unmapMemory(*memory);
-        mapped = std::nullopt;
+        mapped.reset();
     }
 }
 

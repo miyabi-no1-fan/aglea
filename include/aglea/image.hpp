@@ -17,7 +17,7 @@
 */
 #pragma once
 #include <functional>
-#include <optional>
+#include <memory>
 #include <vulkan/vulkan.hpp>
 
 #include "device.hpp"
@@ -26,7 +26,7 @@ namespace aglea {
 
 class Image {
     const Device* device = nullptr;  // static lifetime
-    std::optional<void*> mapped = std::nullopt;
+    std::unique_ptr<void*> mapped;
     vk::UniqueImage image;
     vk::UniqueImageView view;
     vk::UniqueDeviceMemory memory;
@@ -64,7 +64,7 @@ class Image {
 
     const vk::UniqueImage& get_image() const { return image; }
     const vk::UniqueImageView& get_image_view() const { return view; }
-    void* get_mapped_memory() const { return mapped.value(); }
+    void* get_mapped_memory() const { return mapped.get(); }
 
     vk::ImageType get_type() const { return type; }
     vk::Format get_format() const { return format; }

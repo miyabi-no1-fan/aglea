@@ -20,7 +20,7 @@
 #include <cstdint>
 #include <cstring>
 #include <functional>
-#include <optional>
+#include <memory>
 #include <vulkan/vulkan.hpp>
 
 namespace aglea {
@@ -83,22 +83,22 @@ Buffer Buffer::staging_buffer(const Device& device, vk::DeviceSize instance_size
  * @param offset (Optional) Byte offset from beginning
  */
 void Buffer::map(vk::DeviceSize size, vk::DeviceSize offset) {
-    if (mapped.has_value()) return;
-    mapped = static_cast<void*>(device->get_logical_device()->mapMemory(*memory, offset, size));
+    if (mapped) return;
+    *mapped = static_cast<void*>(device->get_logical_device()->mapMemory(*memory, offset, size));
 }
 
 void Buffer::unmap() {
-    if (mapped.has_value()) {
+    if (mapped) {
         device->get_logical_device()->unmapMemory(*memory);
-        mapped = std::nullopt;
+        mapped.reset();
     }
 }
 
 void Buffer::write_to_buffer(const void* data, vk::DeviceSize size, vk::DeviceSize offset) {
     if (size == vk::WholeSize) {
-        memcpy(mapped.value(), data, buffer_size);
+        memcpy(*mapped, data, buffer_size);
     } else {
-        char* memOffset = static_cast<char*>(mapped.value());
+        char* memOffset = static_cast<char*>(*mapped);
         memOffset += offset;
         memcpy(memOffset, data, size);
     }

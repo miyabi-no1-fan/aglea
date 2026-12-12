@@ -18,7 +18,7 @@
 #pragma once
 #include <cstdint>
 #include <functional>
-#include <optional>
+#include <memory>
 #include <vulkan/vulkan.hpp>
 
 #include "device.hpp"
@@ -27,7 +27,7 @@ namespace aglea {
 
 class Buffer {
     const Device* device = nullptr;  // static lifetime
-    std::optional<void*> mapped = std::nullopt;
+    std::unique_ptr<void*> mapped;
     vk::UniqueBuffer buffer;
     vk::UniqueDeviceMemory memory;
     vk::DeviceSize buffer_size;
@@ -70,7 +70,7 @@ class Buffer {
     void invalidate_index(int index);
 
     const vk::UniqueBuffer& get_buffer() const { return buffer; }
-    void* get_mapped_memory() const { return mapped.value(); }
+    void* get_mapped_memory() const { return mapped.get(); }
     std::uint32_t get_instance_count() const { return instance_count; }
     vk::DeviceSize get_instance_size() const { return instance_size; }
     vk::DeviceSize get_alignment_size() const { return alignment_size; }
