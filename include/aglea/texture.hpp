@@ -74,8 +74,9 @@ class Texture {
         vk::MemoryPropertyFlags memory_property_flags = vk::MemoryPropertyFlagBits::eDeviceLocal;
         vk::ImageLayout image_layout = vk::ImageLayout::eShaderReadOnlyOptimal;
 
-        CreateImageInfo(vk::ImageType type_, vk::Format format_, vk::Extent3D extent_,
-                        std::optional<std::function<void(void* mapped_memory)>> write_callback_)
+        CreateImageInfo(
+            vk::ImageType type_, vk::Format format_, vk::Extent3D extent_,
+            std::optional<std::function<void(void* mapped_memory)>> write_callback_ = std::nullopt)
             : type(type_),
               format(format_),
               extent(extent_),
