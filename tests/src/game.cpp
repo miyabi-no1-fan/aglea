@@ -37,7 +37,9 @@ using namespace aglea;
 Game::Game()
     : window(DEFAULT_WIDTH, DEFAULT_HEIGHT, GAME_NAME, 1.0 / static_cast<double>(DEFAULT_FPS)),
       device(window),
-      renderer(window, device, GAME_ASPECT_RATIO) {
+      renderer(window, device) {
+    renderer.set_letterbox(GAME_ASPECT_RATIO);
+
     descriptor_pool =
         DescriptorPool::Builder()
             .set_max_sets(SwapChain::MAX_FRAMES_IN_FLIGHT * 2)
@@ -118,7 +120,7 @@ void Game::play() {
             controller.handle_user_movement_input(window, dt, user);
             camera.set_view_yxz(user.translation, user.rotation);
             camera.set_perspective_projection(50.f * std::numbers::pi / 180.f,
-                                              renderer.aspect_ratio(), 0.1f, 100.f);
+                                              renderer.get_aspect_ratio(), 0.1f, 100.f);
         }
 
         {  // render

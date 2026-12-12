@@ -33,13 +33,13 @@ class Renderer {
     SwapChain swap_chain;
     std::vector<vk::UniqueCommandBuffer> command_buffers;
 
-    float _aspect_ratio = 1.0f;
+    std::optional<float> aspect_ratio = 1.0f;
 
     std::optional<std::uint32_t> current_image_index;
 
    public:
     Renderer() = default;
-    Renderer(Window& window, Device& device, float aspect_ratio = 1.0f);
+    Renderer(Window& window, Device& device);
     ~Renderer();
 
     Renderer(const Renderer&) = delete;
@@ -48,8 +48,8 @@ class Renderer {
     Renderer& operator=(Renderer&&) = default;
 
     const vk::UniqueRenderPass& render_pass() const { return swap_chain.get_render_pass(); }
-    void set_aspect_ratio(float v) { _aspect_ratio = v; }
-    float aspect_ratio() const { return _aspect_ratio; }
+    float get_aspect_ratio() const;
+    void set_letterbox(std::optional<float> aspect_ratio) { this->aspect_ratio = aspect_ratio; }
     const vk::UniqueCommandBuffer& current_command_buffer() const;
     std::uint32_t current_frame_index() const;
 

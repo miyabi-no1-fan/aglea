@@ -30,8 +30,7 @@
 
 namespace aglea {
 
-Renderer::Renderer(Window& window, Device& device, float aspect_ratio)
-    : window(&window), device(&device), _aspect_ratio(aspect_ratio) {
+Renderer::Renderer(Window& window, Device& device) : window(&window), device(&device) {
     create_swap_chain();
     create_command_buffers();
 }
@@ -125,7 +124,16 @@ void Renderer::begin_render_pass() {
                                 clear_values),
         vk::SubpassContents::eInline);
 
-    letterbox(current_command_buffer());
+    if (aspect_ratio.has_value()) {
+        letterbox(current_command_buffer());
+    } else {
+        auto extent = swap_chain.get_swap_chain_extent();
+        vk::Viewport viewport(0.0f, 0.0f, static_cast<float>(extent.width),
+                              static_cast<float>(extent.height), 0.0f, 1.0f);
+        vk::Rect2D scissor(vk::Offset2D(0, 0), extent);
+        current_command_buffer()->setViewport(0, viewport);
+        current_command_buffer()->setScissor(0, scissor);
+    }
 }
 
 void Renderer::end_render_pass() {
@@ -133,12 +141,17 @@ void Renderer::end_render_pass() {
     current_command_buffer()->endRenderPass();
 }
 
+float Renderer::get_aspect_ratio() const {
+    if (aspect_ratio.has_value()) return aspect_ratio.value();
+    else return static_cast<float>(swap_chain.width()) / static_cast<float>(swap_chain.height());
+}
+
 void Renderer::letterbox(const vk::UniqueCommandBuffer& cmd) const {
     const auto w = static_cast<float>(swap_chain.width());
     const auto h = static_cast<float>(swap_chain.height());
 
-    const auto vpW = std::round(std::min(w, h * aspect_ratio()));
-    const auto vpH = std::round(std::min(h, w / aspect_ratio()));
+    const auto vpW = std::round(std::min(w, h * aspect_ratio.value()));
+    const auto vpH = std::round(std::min(h, w / aspect_ratio.value()));
     const auto vpX = std::round((w - vpW) * 0.5f);
     const auto vpY = std::round((h - vpH) * 0.5f);
 
