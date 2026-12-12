@@ -32,6 +32,7 @@ namespace aglea {
 class Texture {
     DescriptorSetLayout descriptor_set_layout;
     std::vector<vk::UniqueDescriptorSet> descriptor_set;
+    std::vector<DescriptorWriter> descriptor_writer;
     std::map<std::uint32_t, std::vector<Image>> images;
     vk::UniqueSampler sampler;
 
@@ -97,6 +98,17 @@ class Texture {
     const vk::UniqueDescriptorSetLayout& get_descriptor_set_layout() const {
         return descriptor_set_layout.get_descriptor_set_layout();
     }
+
+    // info.shader_stage_flags will be ignore
+    void recreate_image(const Device& device, std::uint32_t bindings,
+                        const Builder::BuildInfo& infos) {
+        recreate_image(device, std::vector{ bindings }, std::vector{ infos });
+    }
+
+    // info.shader_stage_flags will be ignore
+    // binding.size() must equal to infos.size()
+    void recreate_image(const Device& device, const std::vector<std::uint32_t>& bindings,
+                        const std::vector<Builder::BuildInfo>& infos);
 };
 
 }  // namespace aglea

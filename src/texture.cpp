@@ -17,7 +17,7 @@
 */
 #include "texture.hpp"
 
-#include <cassert>
+#include <algorithm>
 #include <cstddef>
 #include <cstring>
 #include <utility>
@@ -76,9 +76,28 @@ Texture Texture::Builder::build(const Device& device, const DescriptorPool& pool
     return tex;
 }
 
+void Texture::recreate_image(const Device& device, const std::vector<std::uint32_t>& bindings,
+                             const std::vector<Builder::BuildInfo>& infos) {
+    for (std::size_t x = 0; x < std::min(bindings.size(), infos.size()); x++) {
+        auto binding = bindings[x];
+        auto info = infos[x];
+        auto& image = images.at(binding);
+        for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
+            image[i] = Image::staging_image(
+                device, info.type, info.format, info.extent,
+                vk::ImageUsageFlagBits::eSampled | info.extra_usage_flags,
+                info.memory_property_flags, info.image_layout, info.write_callback);
+            descriptor_writer[i].write_image(binding, image[i].descriptor_info(info.image_layout));
+        }
+    }
+
+    for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
+        descriptor_writer[i].overwrite(device, descriptor_set[i], descriptor_set_layout);
+    }
+}
+
 const Image& Texture::get_image(std::uint32_t frame_index, std::uint32_t binding) const {
-    assert(images.contains(binding));
-    return images.find(binding)->second[frame_index];
+    return images.at(binding)[frame_index];
 }
 
 const vk::UniqueDescriptorSet& Texture::get_descriptor_set(std::uint32_t frame_index) const {
