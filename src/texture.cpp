@@ -82,11 +82,13 @@ void Texture::recreate_image(
     const std::vector<std::pair<std::uint32_t, Builder::BuildInfo>>& bindings_infos) {
     for (const auto& [binding, info] : bindings_infos) {
         auto& image = images.at(binding);
+        image.clear();
+        image.reserve(SwapChain::MAX_FRAMES_IN_FLIGHT);
         for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
-            image.at(i) = Image::staging_image(
+            image.emplace_back(Image::staging_image(
                 device, info.type, info.format, info.extent,
                 vk::ImageUsageFlagBits::eSampled | info.extra_usage_flags,
-                info.memory_property_flags, info.image_layout, info.write_callback);
+                info.memory_property_flags, info.image_layout, info.write_callback));
             descriptor_writer.at(i).write_image(binding,
                                                 image.at(i).descriptor_info(info.image_layout));
         }
