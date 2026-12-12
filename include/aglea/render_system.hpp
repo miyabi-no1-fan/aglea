@@ -31,6 +31,7 @@ class RenderSystem {
     vk::UniquePipelineLayout pipeline_layout;
 
    public:
+    RenderSystem() = default;
     RenderSystem(const Device& device,
                  const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts,
                  const vk::UniqueRenderPass& render_pass, std::span<const char> vertex_shader_code,
