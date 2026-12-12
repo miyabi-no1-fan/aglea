@@ -70,7 +70,7 @@ class Buffer {
     void invalidate_index(int index);
 
     const vk::UniqueBuffer& get_buffer() const { return buffer; }
-    void* get_mapped_memory() const { return mapped.get(); }
+    void* get_mapped_memory() const { return *mapped; }
     std::uint32_t get_instance_count() const { return instance_count; }
     vk::DeviceSize get_instance_size() const { return instance_size; }
     vk::DeviceSize get_alignment_size() const { return alignment_size; }

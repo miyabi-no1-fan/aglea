@@ -115,7 +115,8 @@ Image Image::staging_image(const Device& device, vk::ImageType type, vk::Format 
 
 void Image::map(vk::DeviceSize size, vk::DeviceSize offset) {
     if (mapped) return;
-    *mapped = static_cast<void*>(device->get_logical_device()->mapMemory(*memory, offset, size));
+    mapped =
+        std::make_unique<void*>(device->get_logical_device()->mapMemory(*memory, offset, size));
 }
 
 void Image::unmap() {

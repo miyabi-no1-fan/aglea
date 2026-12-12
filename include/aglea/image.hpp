@@ -64,7 +64,7 @@ class Image {
 
     const vk::UniqueImage& get_image() const { return image; }
     const vk::UniqueImageView& get_image_view() const { return view; }
-    void* get_mapped_memory() const { return mapped.get(); }
+    void* get_mapped_memory() const { return *mapped; }
 
     vk::ImageType get_type() const { return type; }
     vk::Format get_format() const { return format; }

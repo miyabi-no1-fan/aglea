@@ -84,7 +84,8 @@ Buffer Buffer::staging_buffer(const Device& device, vk::DeviceSize instance_size
  */
 void Buffer::map(vk::DeviceSize size, vk::DeviceSize offset) {
     if (mapped) return;
-    *mapped = static_cast<void*>(device->get_logical_device()->mapMemory(*memory, offset, size));
+    mapped =
+        std::make_unique<void*>(device->get_logical_device()->mapMemory(*memory, offset, size));
 }
 
 void Buffer::unmap() {
