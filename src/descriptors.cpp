@@ -112,10 +112,7 @@ DescriptorWriter& DescriptorWriter::write_buffer(std::uint32_t binding,
     // assert(set_layout.bindings.count(binding) == 1 && "Layout does not contain specified
     // binding"); assert(set_layout.bindings.find(binding)->second.descriptorCount == 1 &&
     //        "Binding single descriptor info, but binding expects multiple");
-    write_infos.push_back(WriteInfo{
-        binding,
-        std::pair(buffer_info, buffer_view),
-    });
+    write_infos.emplace(binding, std::pair(buffer_info, buffer_view));
     return *this;
 }
 
@@ -124,10 +121,7 @@ DescriptorWriter& DescriptorWriter::write_image(std::uint32_t binding,
     // assert(set_layout.bindings.count(binding) == 1 && "Layout does not contain specified
     // binding"); assert(set_layout.bindings.find(binding)->second.descriptorCount == 1 &&
     //        "Binding single descriptor info, but binding expects multiple");
-    write_infos.push_back(WriteInfo{
-        binding,
-        image_info,
-    });
+    write_infos.emplace(binding, image_info);
     return *this;
 }
 
@@ -141,18 +135,18 @@ vk::UniqueDescriptorSet DescriptorWriter::build(const Device& device, const Desc
 
 void DescriptorWriter::overwrite(const Device& device, const vk::UniqueDescriptorSet& set,
                                  const DescriptorSetLayout& set_layout) const {
-    std::vector<vk::WriteDescriptorSet> writes{};
-    for (auto&& info : write_infos) {
-        if (auto* bufferInfo = std::get_if<0>(&info.descriptor_info)) {
+    std::vector<vk::WriteDescriptorSet> writes;
+    for (auto&& [binding, descriptor_info] : write_infos) {
+        if (auto* bufferInfo = std::get_if<0>(&descriptor_info)) {
             const vk::BufferView* buffer_view =
                 (bufferInfo->second) ? (&*bufferInfo->second) : nullptr;
-            writes.push_back(vk::WriteDescriptorSet(
-                *set, info.binding, {}, 1, set_layout.bindings.at(info.binding).descriptorType,
-                nullptr, &bufferInfo->first, buffer_view));
-        } else if (auto* imageInfo = std::get_if<1>(&info.descriptor_info)) {
-            writes.push_back(vk::WriteDescriptorSet(
-                *set, info.binding, {}, 1, set_layout.bindings.at(info.binding).descriptorType,
-                imageInfo, nullptr, nullptr));
+            writes.push_back(vk::WriteDescriptorSet(*set, binding, {}, 1,
+                                                    set_layout.bindings.at(binding).descriptorType,
+                                                    nullptr, &bufferInfo->first, buffer_view));
+        } else if (auto* imageInfo = std::get_if<1>(&descriptor_info)) {
+            writes.push_back(vk::WriteDescriptorSet(*set, binding, {}, 1,
+                                                    set_layout.bindings.at(binding).descriptorType,
+                                                    imageInfo, nullptr, nullptr));
         }
     }
     device.get_logical_device()->updateDescriptorSets(writes, {});

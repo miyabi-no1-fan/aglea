@@ -16,6 +16,7 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 #pragma once
+#include <map>
 #include <unordered_map>
 #include <utility>
 #include <variant>
@@ -98,13 +99,10 @@ class DescriptorPool {
 };
 
 class DescriptorWriter {
-    struct WriteInfo {
-        std::uint32_t binding;
-        std::variant<std::pair<vk::DescriptorBufferInfo, std::optional<vk::BufferView>>,
-                     vk::DescriptorImageInfo>
-            descriptor_info;
-    };
-    std::vector<WriteInfo> write_infos;
+    std::map<std::uint32_t,
+             std::variant<std::pair<vk::DescriptorBufferInfo, std::optional<vk::BufferView>>,
+                          vk::DescriptorImageInfo>>
+        write_infos;
 
    public:
     DescriptorWriter& write_buffer(std::uint32_t binding, vk::DescriptorBufferInfo buffer_info,
