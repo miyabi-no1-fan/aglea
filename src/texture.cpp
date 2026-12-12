@@ -74,6 +74,7 @@ Texture Texture::Builder::build(const Device& device, const DescriptorPool& pool
         tex.descriptor_set.emplace_back(
             descriptor_writer.at(i).build(device, pool, tex.descriptor_set_layout));
     }
+    tex.descriptor_writer = std::move(descriptor_writer);
     return tex;
 }
 
