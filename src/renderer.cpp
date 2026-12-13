@@ -124,16 +124,12 @@ void Renderer::begin_render_pass() {
                                 clear_values),
         vk::SubpassContents::eInline);
 
-    if (aspect_ratio.has_value()) {
-        letterbox(current_command_buffer());
-    } else {
-        auto extent = swap_chain.get_swap_chain_extent();
-        vk::Viewport viewport(0.0f, 0.0f, static_cast<float>(extent.width),
-                              static_cast<float>(extent.height), 0.0f, 1.0f);
-        vk::Rect2D scissor(vk::Offset2D(0, 0), extent);
-        current_command_buffer()->setViewport(0, viewport);
-        current_command_buffer()->setScissor(0, scissor);
-    }
+    auto extent = swap_chain.get_swap_chain_extent();
+    vk::Viewport viewport(0.0f, 0.0f, static_cast<float>(extent.width),
+                          static_cast<float>(extent.height), 0.0f, 1.0f);
+    vk::Rect2D scissor(vk::Offset2D(0, 0), extent);
+    current_command_buffer()->setViewport(0, viewport);
+    current_command_buffer()->setScissor(0, scissor);
 }
 
 void Renderer::end_render_pass() {
@@ -141,17 +137,12 @@ void Renderer::end_render_pass() {
     current_command_buffer()->endRenderPass();
 }
 
-float Renderer::get_aspect_ratio() const {
-    if (aspect_ratio.has_value()) return aspect_ratio.value();
-    else return static_cast<float>(swap_chain.width()) / static_cast<float>(swap_chain.height());
-}
-
-void Renderer::letterbox(const vk::UniqueCommandBuffer& cmd) const {
+void Renderer::letterbox(float aspect_ratio) {
     const auto w = static_cast<float>(swap_chain.width());
     const auto h = static_cast<float>(swap_chain.height());
 
-    const auto vpW = std::round(std::min(w, h * aspect_ratio.value()));
-    const auto vpH = std::round(std::min(h, w / aspect_ratio.value()));
+    const auto vpW = std::round(std::min(w, h * aspect_ratio));
+    const auto vpH = std::round(std::min(h, w / aspect_ratio));
     const auto vpX = std::round((w - vpW) * 0.5f);
     const auto vpY = std::round((h - vpH) * 0.5f);
 
@@ -160,8 +151,8 @@ void Renderer::letterbox(const vk::UniqueCommandBuffer& cmd) const {
         vk::Offset2D(static_cast<std::int32_t>(vpX), static_cast<std::int32_t>(vpY)),
         vk::Extent2D(static_cast<std::uint32_t>(vpW), static_cast<std::uint32_t>(vpH)));
 
-    cmd->setViewport(0, viewport);
-    cmd->setScissor(0, scissor);
+    current_command_buffer()->setViewport(0, viewport);
+    current_command_buffer()->setScissor(0, scissor);
 }
 
 }  // namespace aglea

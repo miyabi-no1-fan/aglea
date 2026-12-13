@@ -33,8 +33,6 @@ class Renderer {
     SwapChain swap_chain;
     std::vector<vk::UniqueCommandBuffer> command_buffers;
 
-    std::optional<float> aspect_ratio = 1.0f;
-
     std::optional<std::uint32_t> current_image_index;
 
    public:
@@ -47,9 +45,10 @@ class Renderer {
     Renderer(Renderer&&) = default;
     Renderer& operator=(Renderer&&) = default;
 
+    void letterbox(float aspect_ratio);
+
     const vk::UniqueRenderPass& render_pass() const { return swap_chain.get_render_pass(); }
-    float get_aspect_ratio() const;
-    void set_letterbox(std::optional<float> aspect_ratio) { this->aspect_ratio = aspect_ratio; }
+    const SwapChain& get_swap_chain() const { return swap_chain; }
     const vk::UniqueCommandBuffer& current_command_buffer() const;
     std::uint32_t current_frame_index() const;
 
@@ -65,7 +64,6 @@ class Renderer {
 
     void create_swap_chain();
     void create_command_buffers();
-    void letterbox(const vk::UniqueCommandBuffer& cmd) const;
 };
 
 }  // namespace aglea

@@ -73,6 +73,9 @@ class SwapChain {
     vk::Extent2D get_swap_chain_extent() const { return swap_chain_extent; }
     std::uint32_t width() const { return swap_chain_extent.width; }
     std::uint32_t height() const { return swap_chain_extent.height; }
+    float aspect_ratio() const {
+        return static_cast<float>(width()) / static_cast<float>(height());
+    }
 
     std::uint32_t acquire_next_image();
     vk::Result submit_command_buffer(const vk::UniqueCommandBuffer& cmd, std::uint32_t image_index);
