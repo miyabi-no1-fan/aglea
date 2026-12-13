@@ -124,12 +124,12 @@ void Renderer::begin_render_pass() {
                                 clear_values),
         vk::SubpassContents::eInline);
 
-    auto extent = swap_chain.get_swap_chain_extent();
-    vk::Viewport viewport(0.0f, 0.0f, static_cast<float>(extent.width),
-                          static_cast<float>(extent.height), 0.0f, 1.0f);
-    vk::Rect2D scissor(vk::Offset2D(0, 0), extent);
-    current_command_buffer()->setViewport(0, viewport);
-    current_command_buffer()->setScissor(0, scissor);
+    // auto extent = swap_chain.get_swap_chain_extent();
+    // vk::Viewport viewport(0.0f, 0.0f, static_cast<float>(extent.width),
+    //                       static_cast<float>(extent.height), 0.0f, 1.0f);
+    // vk::Rect2D scissor(vk::Offset2D(0, 0), extent);
+    // current_command_buffer()->setViewport(0, viewport);
+    // current_command_buffer()->setScissor(0, scissor);
 }
 
 void Renderer::end_render_pass() {
