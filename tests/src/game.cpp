@@ -45,7 +45,7 @@ Game::Game()
             .add_pool_size(vk::DescriptorType::eUniformBuffer, SwapChain::MAX_FRAMES_IN_FLIGHT)
             .add_pool_size(vk::DescriptorType::eCombinedImageSampler,
                            SwapChain::MAX_FRAMES_IN_FLIGHT)
-            .build(device);
+            .build(&device);
     load_models();
     load_textures();
     load_objects();
@@ -85,19 +85,18 @@ void Game::play() {
                          vk::ShaderStageFlagBits::eAllGraphics)
             .build(device);
 
-    std::vector<vk::UniqueDescriptorSet> global_descriptor_set(SwapChain::MAX_FRAMES_IN_FLIGHT);
+    auto global_descriptor_set = descriptor_pool.allocate_descriptor_sets(
+        std::vector(SwapChain::MAX_FRAMES_IN_FLIGHT, global_descriptor_set_layout.get()));
+
     for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
-        global_descriptor_set[i] =
-            DescriptorWriter()
-                .write_buffer(0, global_uniform_buffer[i].descriptor_info())
-                .build(device, descriptor_pool, global_descriptor_set_layout);
+        DescriptorWriter()
+            .write_buffer(0, global_uniform_buffer[i].descriptor_info())
+            .overwrite(device, global_descriptor_set[i], global_descriptor_set_layout);
     }
 
-    RenderSystem render_system(device,
-                               { *global_descriptor_set_layout.get_descriptor_set_layout(),
-                                 *test_texture.get_descriptor_set_layout() },
-                               renderer.render_pass(), assets::shaders::vertex(),
-                               assets::shaders::fragment());
+    RenderSystem render_system(
+        device, { global_descriptor_set_layout.get(), test_texture.get_descriptor_set_layout() },
+        renderer.render_pass(), assets::shaders::vertex(), assets::shaders::fragment());
 
     auto user = Object::create_object();
     Camera camera;

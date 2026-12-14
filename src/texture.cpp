@@ -17,17 +17,20 @@
 */
 #include "texture.hpp"
 
+#include <cstddef>
 #include <map>
 #include <utility>
+#include <vector>
 #include <vulkan/vulkan.hpp>
 
 #include "descriptors.hpp"
 #include "device.hpp"
 #include "image.hpp"
+#include "swap_chain.hpp"
 
 namespace aglea {
 
-Texture::Texture(const Device& device, const DescriptorPool& pool,
+Texture::Texture(const Device& device, DescriptorPool& pool,
                  std::map<std::uint32_t, vk::ShaderStageFlags> shader_stages_flags) {
     sampler =
         vk::UniqueSampler(device.get_logical_device()->createSamplerUnique(vk::SamplerCreateInfo(
@@ -47,8 +50,12 @@ Texture::Texture(const Device& device, const DescriptorPool& pool,
     }
     descriptor_set_layout = descriptor_set_layout_builder.build(device);
 
-    for (auto& set : descriptor_set) {
-        set = pool.allocate_descriptor_set(descriptor_set_layout.get_descriptor_set_layout());
+    {
+        auto sets = pool.allocate_descriptor_sets(
+            std::vector(SwapChain::MAX_FRAMES_IN_FLIGHT, descriptor_set_layout.get()));
+        for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
+            descriptor_set.at(i) = std::move(sets.at(i));
+        }
     }
 }
 

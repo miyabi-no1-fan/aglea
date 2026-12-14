@@ -41,7 +41,7 @@ class Texture {
    public:
     Texture() = default;
     // shader_stages_flags[binding]
-    Texture(const Device& device, const DescriptorPool& pool,
+    Texture(const Device& device, DescriptorPool& pool,
             std::map<std::uint32_t, vk::ShaderStageFlags> shader_stages_flags);
 
     Texture(const Texture&) = delete;
@@ -51,8 +51,8 @@ class Texture {
 
     const Image& get_image(std::uint32_t frame_index, std::uint32_t binding) const;
     const vk::UniqueDescriptorSet& get_descriptor_set(std::uint32_t frame_index) const;
-    const vk::UniqueDescriptorSetLayout& get_descriptor_set_layout() const {
-        return descriptor_set_layout.get_descriptor_set_layout();
+    vk::DescriptorSetLayout get_descriptor_set_layout() const noexcept {
+        return descriptor_set_layout.get();
     }
 
     struct CreateImageInfo {

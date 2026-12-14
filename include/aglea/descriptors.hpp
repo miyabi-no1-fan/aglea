@@ -16,7 +16,9 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 #pragma once
+#include <cstddef>
 #include <map>
+#include <optional>
 #include <unordered_map>
 #include <utility>
 #include <variant>
@@ -54,9 +56,7 @@ class DescriptorSetLayout {
     DescriptorSetLayout(DescriptorSetLayout&&) noexcept = default;
     DescriptorSetLayout& operator=(DescriptorSetLayout&&) noexcept = default;
 
-    const vk::UniqueDescriptorSetLayout& get_descriptor_set_layout() const {
-        return descriptor_set_layout;
-    }
+    vk::DescriptorSetLayout get() const noexcept { return descriptor_set_layout.get(); }
 
    private:
     friend class DescriptorWriter;
@@ -64,33 +64,43 @@ class DescriptorSetLayout {
 
 class DescriptorPool {
     const Device* device = nullptr;  // static lifetime
-    vk::UniqueDescriptorPool descriptor_pool;
+
+    std::vector<vk::UniqueDescriptorPool> descriptor_pools;
+
+    std::vector<vk::DescriptorPoolSize> pool_sizes;
+    std::uint32_t max_sets;
+    vk::DescriptorPoolCreateFlags pool_flags;
+    std::optional<std::size_t> pools_count_limit;
 
    public:
     class Builder {
         std::vector<vk::DescriptorPoolSize> pool_sizes;
         std::uint32_t max_sets = 1000;
         vk::DescriptorPoolCreateFlags pool_flags = {};
+        std::optional<std::size_t> pools_count_limit;
 
        public:
         Builder& add_pool_size(vk::DescriptorType descriptor_type, std::uint32_t count);
-        Builder& set_pool_flags(vk::DescriptorPoolCreateFlags flags);
         Builder& set_max_sets(std::uint32_t count);
-        DescriptorPool build(const Device& device) const;
+        Builder& set_pool_flags(vk::DescriptorPoolCreateFlags flags);
+        Builder& set_pools_count_limit(std::size_t count);
+        DescriptorPool build(const Device* device) const;
     };
 
     DescriptorPool() = default;
-    DescriptorPool(const Device& device, std::uint32_t max_sets,
-                   vk::DescriptorPoolCreateFlags pool_flags,
-                   const std::vector<vk::DescriptorPoolSize>& pool_sizes);
+    DescriptorPool(const Device* device, std::vector<vk::DescriptorPoolSize> pool_sizes,
+                   std::uint32_t max_sets, vk::DescriptorPoolCreateFlags pool_flags,
+                   std::optional<std::size_t> pools_count_limit = std::nullopt);
 
     DescriptorPool(const DescriptorPool&) = delete;
     DescriptorPool& operator=(const DescriptorPool&) = delete;
     DescriptorPool(DescriptorPool&&) noexcept = default;
     DescriptorPool& operator=(DescriptorPool&&) noexcept = default;
 
-    vk::UniqueDescriptorSet allocate_descriptor_set(
-        const vk::UniqueDescriptorSetLayout& descriptor_set_layout) const;
+    vk::UniqueDescriptorSet allocate_descriptor_set(vk::DescriptorSetLayout descriptor_set_layout);
+
+    std::vector<vk::UniqueDescriptorSet> allocate_descriptor_sets(
+        const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts);
 };
 
 class DescriptorWriter {
@@ -103,8 +113,6 @@ class DescriptorWriter {
     DescriptorWriter& write_buffer(std::uint32_t binding, vk::DescriptorBufferInfo buffer_info,
                                    std::optional<vk::BufferView> buffer_view = {});
     DescriptorWriter& write_image(std::uint32_t binding, vk::DescriptorImageInfo image_info);
-    vk::UniqueDescriptorSet build(const Device& device, const DescriptorPool& pool,
-                                  const DescriptorSetLayout& set_layout) const;
     void overwrite(const Device& device, const vk::UniqueDescriptorSet& set,
                    const DescriptorSetLayout& set_layout) const;
 };

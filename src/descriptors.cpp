@@ -17,8 +17,12 @@
 */
 #include "descriptors.hpp"
 
+#include <algorithm>
 #include <cassert>
+#include <cstddef>
 #include <cstdint>
+#include <ranges>
+#include <stdexcept>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -67,33 +71,88 @@ DescriptorPool::Builder& DescriptorPool::Builder::set_pool_flags(
     pool_flags = flags;
     return *this;
 }
+
 DescriptorPool::Builder& DescriptorPool::Builder::set_max_sets(std::uint32_t count) {
     max_sets = count;
     return *this;
 }
 
-DescriptorPool DescriptorPool::Builder::build(const Device& device) const {
-    return DescriptorPool(device, max_sets, pool_flags, pool_sizes);
+DescriptorPool::Builder& DescriptorPool::Builder::set_pools_count_limit(std::size_t count) {
+    pools_count_limit = count;
+    return *this;
+}
+
+DescriptorPool DescriptorPool::Builder::build(const Device* device) const {
+    return DescriptorPool(device, pool_sizes, max_sets, pool_flags, pools_count_limit);
 }
 
 // *************** Descriptor Pool *********************
 
-DescriptorPool::DescriptorPool(const Device& device, std::uint32_t max_sets,
-                               vk::DescriptorPoolCreateFlags pool_flags,
-                               const std::vector<vk::DescriptorPoolSize>& pool_sizes)
-    : device(&device) {
-    descriptor_pool =
-        device.get_logical_device()->createDescriptorPoolUnique(vk::DescriptorPoolCreateInfo(
-            pool_flags | vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet, max_sets,
-            pool_sizes));
-}
+DescriptorPool::DescriptorPool(const Device* device, std::vector<vk::DescriptorPoolSize> pool_sizes,
+                               std::uint32_t max_sets, vk::DescriptorPoolCreateFlags pool_flags,
+                               std::optional<std::size_t> pools_count_limit)
+    : device(device),
+      pool_sizes(pool_sizes),
+      max_sets(max_sets),
+      pool_flags(pool_flags),
+      pools_count_limit(pools_count_limit) {}
 
 vk::UniqueDescriptorSet DescriptorPool::allocate_descriptor_set(
-    const vk::UniqueDescriptorSetLayout& descriptor_set_layout) const {
-    return std::move(device->get_logical_device()
-                         ->allocateDescriptorSetsUnique(vk::DescriptorSetAllocateInfo(
-                             *descriptor_pool, *descriptor_set_layout))
-                         .at(0));
+    vk::DescriptorSetLayout descriptor_set_layout) {
+    return std::move(allocate_descriptor_sets({ descriptor_set_layout }).at(0));
+}
+
+std::vector<vk::UniqueDescriptorSet> DescriptorPool::allocate_descriptor_sets(
+    const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts) {
+    if (descriptor_set_layouts.empty()) return {};
+
+    if (descriptor_set_layouts.size() <= max_sets) {
+        vk::DescriptorSetAllocateInfo info({}, descriptor_set_layouts);
+
+        for (const auto& pool : descriptor_pools | std::ranges::views::reverse) {
+            try {
+                info.descriptorPool = *pool;
+                return device->get_logical_device()->allocateDescriptorSetsUnique(info);
+            } catch (const vk::OutOfPoolMemoryError&) {
+            } catch (const vk::FragmentedPoolError&) {
+            } catch (const vk::OutOfDeviceMemoryError&) {
+            }
+        }
+
+        if (!pools_count_limit.has_value() || descriptor_pools.size() < pools_count_limit.value()) {
+            try {
+                auto new_pool = device->get_logical_device()->createDescriptorPoolUnique(
+                    vk::DescriptorPoolCreateInfo(
+                        pool_flags | vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet, max_sets,
+                        pool_sizes));
+                info.descriptorPool = *new_pool;
+                auto sets = device->get_logical_device()->allocateDescriptorSetsUnique(info);
+                descriptor_pools.emplace_back(std::move(new_pool));
+                return sets;
+            } catch (const vk::OutOfPoolMemoryError&) {
+                if (descriptor_set_layouts.size() <= 1) throw;
+            } catch (const vk::FragmentedPoolError&) {
+                if (descriptor_set_layouts.size() <= 1) throw;
+            } catch (const vk::OutOfDeviceMemoryError&) {
+                if (descriptor_set_layouts.size() <= 1) throw;
+            }
+        } else if (descriptor_set_layouts.size() <= 1) {
+            throw std::runtime_error(
+                "DescriptorPool has reached pools_count_limit. Can't allocate new descriptor set.");
+        }
+    }
+
+    std::vector<vk::UniqueDescriptorSet> sets;
+    sets.reserve(descriptor_set_layouts.size());
+    auto chunk_size =
+        std::min(descriptor_set_layouts.size() / 2, static_cast<std::size_t>(max_sets));
+    for (const auto& chunk : descriptor_set_layouts | std::ranges::views::chunk(chunk_size)) {
+        std::vector<vk::DescriptorSetLayout> layouts;
+        layouts.reserve(chunk.size());
+        for (const auto& v : chunk) layouts.emplace_back(v);
+        for (auto& v : allocate_descriptor_sets(layouts)) sets.emplace_back(std::move(v));
+    }
+    return sets;
 }
 
 // *************** Descriptor Writer *********************
@@ -115,14 +174,6 @@ DescriptorWriter& DescriptorWriter::write_image(std::uint32_t binding,
     //        "Binding single descriptor info, but binding expects multiple");
     write_infos.insert_or_assign(binding, image_info);
     return *this;
-}
-
-vk::UniqueDescriptorSet DescriptorWriter::build(const Device& device, const DescriptorPool& pool,
-                                                const DescriptorSetLayout& set_layout) const {
-    vk::UniqueDescriptorSet set =
-        pool.allocate_descriptor_set(set_layout.get_descriptor_set_layout());
-    overwrite(device, set, set_layout);
-    return set;
 }
 
 void DescriptorWriter::overwrite(const Device& device, const vk::UniqueDescriptorSet& set,
