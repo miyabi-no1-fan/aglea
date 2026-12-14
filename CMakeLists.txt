@@ -44,19 +44,18 @@ target_link_libraries(${PROJECT_NAME} PUBLIC PkgConfig::LIBAV)
 find_package(Vulkan REQUIRED)
 target_link_libraries(${PROJECT_NAME} PUBLIC Vulkan::Vulkan)
 
-# Install header-only library
-set(LIBS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/libs")
-set(LIBS_OUTPUT "${LIBS_DIR}/tiny_obj_loader.h")
-add_custom_command(
-    OUTPUT ${LIBS_OUTPUT}
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${LIBS_DIR}"
-    COMMAND curl -o "${LIBS_DIR}/tiny_obj_loader.h" -O https://raw.githubusercontent.com/tinyobjloader/tinyobjloader/release/tiny_obj_loader.h
-    COMMENT "Installing libs"
+# Link tinyobjloader
+set(TINYOBJLOADER_C_ENABLE_FILE_IO OFF CACHE BOOL "" FORCE)
+set(TINYOBJLOADER_C_ENABLE_SIMD ON CACHE BOOL "" FORCE)
+set(TINYOBJLOADER_C_ENABLE_MULTITHREADING OFF CACHE BOOL "" FORCE)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(tinyobjloader
+    GIT_REPOSITORY https://github.com/tinyobjloader/tinyobjloader.git
+    GIT_TAG v2.0.1
+    GIT_PROGRESS TRUE
 )
-add_custom_target(libs ALL DEPENDS ${LIBS_OUTPUT})
-add_dependencies(${PROJECT_NAME} libs)
-target_sources(${PROJECT_NAME} PRIVATE ${LIBS_OUTPUT})
-target_include_directories(${PROJECT_NAME} PRIVATE libs)
+FetchContent_MakeAvailable(tinyobjloader)
+target_link_libraries(${PROJECT_NAME} PRIVATE tinyobjloader_c)
 
 # Link-time optimization
 option(AGLEA_LTO "Enable Link-time Optimization" ON)
