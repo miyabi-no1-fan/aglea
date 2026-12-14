@@ -39,10 +39,9 @@ class Device {
 
     const std::vector<const char*> device_extensions = { vk::KHRSwapchainExtensionName };
 
-    vk::ApplicationInfo app_info{
-        nullptr,          vk::makeApiVersion(0, 0, 0, 0), nullptr, vk::makeApiVersion(0, 0, 0, 0),
-        vk::ApiVersion10,
-    };
+    vk::ApplicationInfo app_info =
+        vk::ApplicationInfo(nullptr, vk::makeApiVersion(0, 0, 0, 0), "aglea",
+                            vk::makeApiVersion(0, 0, 0, 0), vk::ApiVersion11);
     vk::UniqueInstance instance;
     vk::UniquePhysicalDevice physical_device;
     vk::PhysicalDeviceProperties properties;
