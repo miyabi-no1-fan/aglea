@@ -22,6 +22,7 @@
 #include <cmath>
 #include <concepts>
 #include <cstddef>
+#include <functional>
 #include <iterator>
 #include <ranges>
 #include <stdexcept>
@@ -358,3 +359,28 @@ using mat3 = mat3x3;
 using mat4 = mat4x4;
 
 }  // namespace aglea
+
+namespace std {
+template <typename T, std::size_t M, std::size_t N>
+struct hash<aglea::mat<T, M, N>> {
+    std::size_t operator()(const aglea::mat<T, M, N>& v) const noexcept {
+        std::size_t seed = 0;
+
+        // https://stackoverflow.com/a/57595105
+        auto combine = [&seed](const T& v) {
+            seed ^= std::hash<T>{}(v) + 0x9e3779b9 + (seed << 6) + (seed >> 2);
+        };
+
+        for (std::size_t i = 0; i < M; i++)
+            for (std::size_t j = 0; j < N; j++) combine(v[i, j]);
+
+        return seed;
+    }
+};
+template <typename T, std::size_t M>
+struct hash<aglea::vec<T, M>> {
+    std::size_t operator()(const aglea::vec<T, M>& v) const noexcept {
+        return std::hash<aglea::mat<T, M, 1>>{}(static_cast<const aglea::mat<T, M, 1>&>(v));
+    }
+};
+}  // namespace std

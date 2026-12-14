@@ -22,18 +22,36 @@
 #include <cstdint>
 #include <cstring>
 #include <istream>
-#include <map>
 #include <memory>
 #include <optional>
 #include <rapidobj/rapidobj.hpp>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 #include <vulkan/vulkan.hpp>
 
 #include "buffer.hpp"
 #include "device.hpp"
+
+// https://stackoverflow.com/a/57595105
+template <typename T, typename... Rest>
+void hashCombine(std::size_t& seed, const T& v, const Rest&... rest) {
+    seed ^= std::hash<T>{}(v) + 0x9e3779b9 + (seed << 6) + (seed >> 2);
+    (hashCombine(seed, rest), ...);
+};
+
+namespace std {
+template <>
+struct hash<aglea::Model::Vertex> {
+    size_t operator()(const aglea::Model::Vertex& v) const noexcept {
+        size_t seed = 0;
+        hashCombine(seed, v.position, v.color, v.normal, v.texcoord);
+        return seed;
+    }
+};
+}  // namespace std
 
 namespace aglea {
 
@@ -115,8 +133,7 @@ std::shared_ptr<Model> Model::create_model_from_file(const Device& device, std::
 
     std::vector<Vertex> vertices;
     std::vector<std::uint32_t> indices;
-    // TODO: use hash map
-    std::map<Vertex, std::uint32_t> unique_vertices{};
+    std::unordered_map<Vertex, std::uint32_t> unique_vertices;
 
     for (const auto& shape : shapes) {
         for (const auto& index : shape.mesh.indices) {
