@@ -17,6 +17,7 @@
 */
 #pragma once
 #include <cstdint>
+#include <expected>
 #include <memory>
 #include <optional>
 #include <span>
@@ -69,8 +70,6 @@ class VideoDecoder {
     SwsContext sws;
     int video_stream = -1;
 
-    bool is_first_frame = true;
-
    public:
     struct AVFrameDeleter {
         void operator()(AVFrame* f) const { av_frame_free(&f); }
@@ -87,7 +86,18 @@ class VideoDecoder {
     static std::optional<VideoDecoder> open_file(std::span<const char> buf,
                                                  AVPixelFormat out_format);
 
-    Frame next_frame();
+    enum class Error {
+        // decoding error
+        Decode,
+        // software scaling error
+        Sws,
+        // hit the end of file
+        Eof,
+    };
+
+    // on success, frame is non-null
+    std::expected<Frame, Error> next_frame();
+
     void seek(std::int64_t target_us);
 
    private:
@@ -95,6 +105,7 @@ class VideoDecoder {
     bool create_ictx(std::span<const char> buf);
     bool create_decoder();
     bool create_sws(AVPixelFormat out_format);
+    void discard_unused_streams();
     std::int64_t start_time_us() const;
 };
 

@@ -25,6 +25,7 @@
 #include <numbers>
 #include <spanstream>
 #include <stdexcept>
+#include <utility>
 
 #include "aglea/swap_chain.hpp"
 #include "aglea/texture.hpp"
@@ -168,8 +169,11 @@ void Game::load_models() {
 void Game::load_textures() {
     auto decoder = VideoDecoder::open_file(assets::textures::test_image(), AV_PIX_FMT_RGB24);
     if (!decoder.has_value()) throw std::runtime_error("Failed to load game assets");
-    auto frame = decoder->next_frame();
-    if (!frame) throw std::runtime_error("Failed to load game assets");
+    auto frame = [&] {
+        auto frame = decoder->next_frame();
+        if (!frame.has_value()) throw std::runtime_error("Failed to load game assets");
+        return std::move(frame.value());
+    }();
 
     auto write_frame = [&frame](void* dst) {
         std::size_t width = static_cast<std::size_t>(frame->width);
