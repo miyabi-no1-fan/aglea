@@ -27,8 +27,6 @@
 #include <stdexcept>
 #include <utility>
 
-#include "aglea/swap_chain.hpp"
-#include "aglea/texture.hpp"
 #include "assets.hpp"
 #include "camera.hpp"
 #include "controller.hpp"
@@ -150,17 +148,43 @@ void Game::play() {
 }
 
 void Game::load_objects() {
-    auto obj = Object::create_object();
-    obj.model = square_model;
-    obj.translation = { 0, 0, 1 };
-    auto extent = test_texture.get_image(0, 0).get_extent();
-    obj.scalar = { static_cast<float>(extent.width) / static_cast<float>(extent.height), 1, 0 };
-    objects.emplace(obj.get_id(), std::move(obj));
+    {
+        auto obj = Object::create_object();
+        obj.model = square_model;
+        obj.translation = { 0, 0, 1 };
+        auto extent = test_texture.get_image(0, 0).get_extent();
+        obj.scalar = { static_cast<float>(extent.width) / static_cast<float>(extent.height), 1, 0 };
+        objects.emplace(obj.get_id(), std::move(obj));
+    }
+    {
+        auto obj = Object::create_object();
+        obj.model = smooth_vase_model;
+        obj.translation = { 0, 0, 3 };
+        obj.scalar *= 5;
+        objects.emplace(obj.get_id(), std::move(obj));
+    }
+    {
+        auto obj = Object::create_object();
+        obj.model = floor_model;
+        obj.translation = { 0, 3, 0 };
+        obj.scalar *= 10;
+        objects.emplace(obj.get_id(), std::move(obj));
+    }
 }
 
 void Game::load_models() {
-    auto square_obj_strm = std::ispanstream(assets::models::square());
-    square_model = Model::create_model_from_file(device, square_obj_strm);
+    {
+        auto strm = std::ispanstream(assets::models::square());
+        square_model = Model::create_model_from_file(device, strm);
+    }
+    {
+        auto strm = std::ispanstream(assets::models::smooth_vase());
+        smooth_vase_model = Model::create_model_from_file(device, strm);
+    }
+    {
+        auto strm = std::ispanstream(assets::models::floor());
+        floor_model = Model::create_model_from_file(device, strm);
+    }
 }
 
 void Game::load_textures() {

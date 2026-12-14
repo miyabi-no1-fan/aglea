@@ -32,6 +32,8 @@ class Game {
     aglea::Renderer renderer;
     aglea::DescriptorPool descriptor_pool;
     std::shared_ptr<aglea::Model> square_model;
+    std::shared_ptr<aglea::Model> smooth_vase_model;
+    std::shared_ptr<aglea::Model> floor_model;
     aglea::Texture test_texture;
     aglea::Object::Map objects;
 
