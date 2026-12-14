@@ -58,4 +58,20 @@ class GraphicsPipeline {
     void bind(const vk::UniqueCommandBuffer& command_buffer) const;
 };
 
+class ComputePipeline {
+    vk::UniquePipeline pipeline;
+
+   public:
+    ComputePipeline() = default;
+    ComputePipeline(const Device& device, const vk::UniquePipelineLayout& pipeline_layout,
+                    std::span<const std::uint32_t> compute_shader_code);
+
+    ComputePipeline(const ComputePipeline&) = delete;
+    ComputePipeline& operator=(const ComputePipeline&) = delete;
+    ComputePipeline(ComputePipeline&&) noexcept = default;
+    ComputePipeline& operator=(ComputePipeline&&) noexcept = default;
+
+    void bind(const vk::UniqueCommandBuffer& command_buffer) const;
+};
+
 }  // namespace aglea

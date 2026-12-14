@@ -21,12 +21,17 @@
 #include <vector>
 #include <vulkan/vulkan.hpp>
 
+#include "device.hpp"
 #include "model.hpp"
 
 namespace aglea {
 
 void GraphicsPipeline::bind(const vk::UniqueCommandBuffer& command_buffer) const {
     command_buffer->bindPipeline(vk::PipelineBindPoint::eGraphics, *pipeline);
+}
+
+void ComputePipeline::bind(const vk::UniqueCommandBuffer& command_buffer) const {
+    command_buffer->bindPipeline(vk::PipelineBindPoint::eCompute, *pipeline);
 }
 
 GraphicsPipeline::GraphicsPipeline(const Device& device,
@@ -64,6 +69,22 @@ GraphicsPipeline::GraphicsPipeline(const Device& device,
 
     pipeline = device.get_logical_device()
                    ->createGraphicsPipelineUnique(vk::PipelineCache(), create_info)
+                   .value;
+}
+
+ComputePipeline::ComputePipeline(const Device& device,
+                                 const vk::UniquePipelineLayout& pipeline_layout,
+                                 std::span<const std::uint32_t> compute_shader_code) {
+    auto compute_shader_module = device.get_logical_device()->createShaderModuleUnique(
+        vk::ShaderModuleCreateInfo({}, compute_shader_code));
+
+    vk::PipelineShaderStageCreateInfo shader_stage({}, vk::ShaderStageFlagBits::eCompute,
+                                                   *compute_shader_module, "main");
+
+    vk::ComputePipelineCreateInfo create_info({}, shader_stage, *pipeline_layout, {}, -1);
+
+    pipeline = device.get_logical_device()
+                   ->createComputePipelineUnique(vk::PipelineCache(), create_info)
                    .value;
 }
 
