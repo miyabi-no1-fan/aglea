@@ -91,9 +91,6 @@ class DescriptorPool {
 
     vk::UniqueDescriptorSet allocate_descriptor_set(
         const vk::UniqueDescriptorSetLayout& descriptor_set_layout) const;
-
-   private:
-    friend class DescriptorWriter;
 };
 
 class DescriptorWriter {

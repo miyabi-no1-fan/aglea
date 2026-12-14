@@ -85,7 +85,7 @@ DescriptorPool::DescriptorPool(const Device& device, std::uint32_t max_sets,
     descriptor_pool =
         device.get_logical_device()->createDescriptorPoolUnique(vk::DescriptorPoolCreateInfo(
             pool_flags | vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet, max_sets,
-            static_cast<std::uint32_t>(pool_sizes.size()), pool_sizes.data()));
+            pool_sizes));
 }
 
 vk::UniqueDescriptorSet DescriptorPool::allocate_descriptor_set(
