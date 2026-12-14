@@ -115,7 +115,6 @@ std::vector<vk::UniqueDescriptorSet> DescriptorPool::allocate_descriptor_sets(
                 return device->get_logical_device()->allocateDescriptorSetsUnique(info);
             } catch (const vk::OutOfPoolMemoryError&) {
             } catch (const vk::FragmentedPoolError&) {
-            } catch (const vk::OutOfDeviceMemoryError&) {
             }
         }
 
@@ -132,8 +131,6 @@ std::vector<vk::UniqueDescriptorSet> DescriptorPool::allocate_descriptor_sets(
             } catch (const vk::OutOfPoolMemoryError&) {
                 if (descriptor_set_layouts.size() <= 1) throw;
             } catch (const vk::FragmentedPoolError&) {
-                if (descriptor_set_layouts.size() <= 1) throw;
-            } catch (const vk::OutOfDeviceMemoryError&) {
                 if (descriptor_set_layouts.size() <= 1) throw;
             }
         } else if (descriptor_set_layouts.size() <= 1) {
