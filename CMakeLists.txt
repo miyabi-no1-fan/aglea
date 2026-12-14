@@ -44,18 +44,13 @@ target_link_libraries(${PROJECT_NAME} PUBLIC PkgConfig::LIBAV)
 find_package(Vulkan REQUIRED)
 target_link_libraries(${PROJECT_NAME} PUBLIC Vulkan::Vulkan)
 
-# Link tinyobjloader
-set(TINYOBJLOADER_C_ENABLE_FILE_IO OFF CACHE BOOL "" FORCE)
-set(TINYOBJLOADER_C_ENABLE_SIMD ON CACHE BOOL "" FORCE)
-set(TINYOBJLOADER_C_ENABLE_MULTITHREADING OFF CACHE BOOL "" FORCE)
-set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-FetchContent_Declare(tinyobjloader
-    GIT_REPOSITORY https://github.com/tinyobjloader/tinyobjloader.git
-    GIT_TAG v2.0.1
-    GIT_PROGRESS TRUE
+# Link rapidobj
+FetchContent_Declare(rapidobj
+    GIT_REPOSITORY  https://github.com/guybrush77/rapidobj.git
+    GIT_TAG         v1.1
 )
-FetchContent_MakeAvailable(tinyobjloader)
-target_link_libraries(${PROJECT_NAME} PRIVATE tinyobjloader_c)
+FetchContent_MakeAvailable(rapidobj)
+target_link_libraries(${PROJECT_NAME} PRIVATE rapidobj::rapidobj)
 
 # Link-time optimization
 option(AGLEA_LTO "Enable Link-time Optimization" ON)

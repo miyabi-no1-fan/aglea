@@ -1,9 +1,8 @@
-# Unit square (1 x 1, area = 1) lying in the XY plane, centered at the origin (Flipped Geometry Y)
 o Square
-v -0.5  0.5 0.0
-v  0.5  0.5 0.0
-v  0.5 -0.5 0.0
-v -0.5 -0.5 0.0
+v -1.0  1.0 0.0
+v  1.0  1.0 0.0
+v  1.0 -1.0 0.0
+v -1.0 -1.0 0.0
 vt 0.0 0.0
 vt 1.0 0.0
 vt 1.0 1.0

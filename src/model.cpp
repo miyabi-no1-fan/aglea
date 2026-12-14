@@ -25,16 +25,12 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <rapidobj/rapidobj.hpp>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 #include <vulkan/vulkan.hpp>
-
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wall"
-#define TINYOBJLOADER_IMPLEMENTATION
-#include <tiny_obj_loader.h>
-#pragma GCC diagnostic pop
 
 #include "buffer.hpp"
 #include "device.hpp"
@@ -102,59 +98,66 @@ std::vector<vk::VertexInputAttributeDescription> Model::Vertex::get_attribute_de
 }
 
 std::shared_ptr<Model> Model::create_model_from_file(const Device& device, std::istream& obj_file) {
-    tinyobj::attrib_t attrib{};
-    std::vector<tinyobj::shape_t> shapes{};
-    std::vector<tinyobj::material_t> materials{};
-    std::string warn{}, err{};
-
-    if (!tinyobj::LoadObj(&attrib, &shapes, &materials, &warn, &err, &obj_file)) {
-        throw std::runtime_error(warn + err);
+    auto res = rapidobj::ParseStream(obj_file);
+    if (res.error) {
+        throw std::runtime_error("Parse .obj error: " + res.error.code.message() +
+                                 ", line: " + res.error.line +
+                                 ", at line number: " + std::to_string(res.error.line_num));
     }
+
+    if (!rapidobj::Triangulate(res)) {
+        throw std::runtime_error("Failed to triangulate object");
+    }
+
+    const auto& attrib = res.attributes;
+    const auto& shapes = res.shapes;
+    // auto& materials = res.materials;
 
     std::vector<Vertex> vertices;
     std::vector<std::uint32_t> indices;
-
     // TODO: use hash map
     std::map<Vertex, std::uint32_t> unique_vertices{};
+
     for (const auto& shape : shapes) {
         for (const auto& index : shape.mesh.indices) {
             Vertex vertex{};
 
-            if (index.vertex_index >= 0) {
+            if (!attrib.positions.empty() && index.position_index >= 0) {
                 vertex.position = {
-                    attrib.vertices.at(3 * index.vertex_index + 0),
-                    attrib.vertices.at(3 * index.vertex_index + 1),
-                    attrib.vertices.at(3 * index.vertex_index + 2),
+                    attrib.positions[3 * index.position_index + 0],
+                    attrib.positions[3 * index.position_index + 1],
+                    attrib.positions[3 * index.position_index + 2],
                 };
+            }
 
+            if (!attrib.colors.empty() && index.position_index >= 0) {
                 vertex.color = {
-                    attrib.colors.at(3 * index.vertex_index + 0),
-                    attrib.colors.at(3 * index.vertex_index + 1),
-                    attrib.colors.at(3 * index.vertex_index + 2),
+                    attrib.colors[3 * index.position_index + 0],
+                    attrib.colors[3 * index.position_index + 1],
+                    attrib.colors[3 * index.position_index + 2],
                 };
             }
 
-            if (index.normal_index >= 0) {
+            if (!attrib.normals.empty() && index.normal_index >= 0) {
                 vertex.normal = {
-                    attrib.normals.at(3 * index.normal_index + 0),
-                    attrib.normals.at(3 * index.normal_index + 1),
-                    attrib.normals.at(3 * index.normal_index + 2),
+                    attrib.normals[3 * index.normal_index + 0],
+                    attrib.normals[3 * index.normal_index + 1],
+                    attrib.normals[3 * index.normal_index + 2],
                 };
             }
 
-            if (index.texcoord_index >= 0) {
+            if (!attrib.texcoords.empty() && index.texcoord_index >= 0) {
                 vertex.texcoord = {
-                    attrib.texcoords.at(2 * index.texcoord_index + 0),
-                    1.0f - attrib.texcoords.at(2 * index.texcoord_index + 1),
+                    attrib.texcoords[2 * index.texcoord_index + 0],
+                    1.0f - attrib.texcoords[2 * index.texcoord_index + 1],
                 };
             }
 
-            if (unique_vertices.count(vertex) == 0) {
-                unique_vertices.emplace(vertex, static_cast<std::uint32_t>(vertices.size()));
-                vertices.push_back(vertex);
-            }
+            auto [it, inserted] = unique_vertices.try_emplace(
+                std::move(vertex), static_cast<std::uint32_t>(vertices.size()));
 
-            indices.push_back(unique_vertices.at(vertex));
+            if (inserted) vertices.push_back(it->first);
+            indices.push_back(it->second);
         }
     }
 

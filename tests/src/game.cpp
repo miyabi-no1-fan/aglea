@@ -150,14 +150,12 @@ void Game::play() {
 }
 
 void Game::load_objects() {
-    {
-        auto obj = Object::create_object();
-        obj.model = square_model;
-        obj.translation = { 0.0f, 0.0f, 1.0f };
-        auto extent = test_texture.get_image(0, 0).get_extent();
-        obj.scalar = vec3(extent.width, extent.height, extent.depth) / 1000;
-        objects.emplace(obj.get_id(), std::move(obj));
-    }
+    auto obj = Object::create_object();
+    obj.model = square_model;
+    obj.translation = { 0, 0, 1 };
+    auto extent = test_texture.get_image(0, 0).get_extent();
+    obj.scalar = { static_cast<float>(extent.width) / static_cast<float>(extent.height), 1, 0 };
+    objects.emplace(obj.get_id(), std::move(obj));
 }
 
 void Game::load_models() {
