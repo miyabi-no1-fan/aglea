@@ -25,6 +25,7 @@
 #include <memory>
 #include <optional>
 #include <rapidobj/rapidobj.hpp>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -55,36 +56,35 @@ struct hash<aglea::Model::Vertex> {
 
 namespace aglea {
 
-Model::Model(const Device& device, const std::vector<Vertex>& vertices) {
+Model::Model(const Device& device, std::span<Vertex> vertices) {
     create_vertex_buffers(device, vertices);
 }
 
-Model::Model(const Device& device, const std::vector<Vertex>& vertices,
-             const std::vector<std::uint32_t>& indices) {
+Model::Model(const Device& device, std::span<Vertex> vertices, std::span<std::uint32_t> indices) {
     create_vertex_buffers(device, vertices);
     create_index_buffers(device, indices);
 }
 
-void Model::create_vertex_buffers(const Device& device, const std::vector<Vertex>& vertices) {
+void Model::create_vertex_buffers(const Device& device, std::span<Vertex> vertices) {
     assert(vertices.size() >= 3 && "Vertex count must be at least 3");
 
     vertex_buffer = Buffer::staging_buffer(
-        device, sizeof(vertices.at(0)), vertices.size(), vk::BufferUsageFlagBits::eVertexBuffer,
+        device, sizeof(vertices[0]), vertices.size(), vk::BufferUsageFlagBits::eVertexBuffer,
         vk::MemoryPropertyFlagBits::eDeviceLocal, [&vertices](void* mapped) {
-            std::memcpy(mapped, vertices.data(), vertices.size() * sizeof(vertices.at(0)));
+            std::memcpy(mapped, vertices.data(), vertices.size() * sizeof(vertices[0]));
         });
 }
 
-void Model::create_index_buffers(const Device& device, const std::vector<std::uint32_t>& indices) {
+void Model::create_index_buffers(const Device& device, std::span<std::uint32_t> indices) {
     if (indices.empty()) {
         index_buffer = std::nullopt;
         return;
     }
 
     index_buffer = Buffer::staging_buffer(
-        device, sizeof(indices.at(0)), indices.size(), vk::BufferUsageFlagBits::eIndexBuffer,
+        device, sizeof(indices[0]), indices.size(), vk::BufferUsageFlagBits::eIndexBuffer,
         vk::MemoryPropertyFlagBits::eDeviceLocal, [&indices](void* mapped) {
-            std::memcpy(mapped, indices.data(), indices.size() * sizeof(indices.at(0)));
+            std::memcpy(mapped, indices.data(), indices.size() * sizeof(indices[0]));
         });
 }
 
