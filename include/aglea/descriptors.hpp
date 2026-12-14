@@ -91,8 +91,6 @@ class DescriptorPool {
 
     vk::UniqueDescriptorSet allocate_descriptor_set(
         const vk::UniqueDescriptorSetLayout& descriptor_set_layout) const;
-    void free_descriptor_set(const std::vector<vk::DescriptorSet>& descriptors) const;
-    void reset_pool() const;
 
    private:
     friend class DescriptorWriter;

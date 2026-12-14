@@ -96,14 +96,6 @@ vk::UniqueDescriptorSet DescriptorPool::allocate_descriptor_set(
                          .at(0));
 }
 
-void DescriptorPool::free_descriptor_set(const std::vector<vk::DescriptorSet>& descriptors) const {
-    device->get_logical_device()->freeDescriptorSets(*descriptor_pool, descriptors);
-}
-
-void DescriptorPool::reset_pool() const {
-    device->get_logical_device()->resetDescriptorPool(*descriptor_pool);
-}
-
 // *************** Descriptor Writer *********************
 
 DescriptorWriter& DescriptorWriter::write_buffer(std::uint32_t binding,
