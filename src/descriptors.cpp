@@ -19,6 +19,8 @@
 
 #include <cassert>
 #include <cstdint>
+#include <memory>
+#include <mutex>
 #include <ranges>
 #include <span>
 #include <utility>
@@ -83,7 +85,11 @@ DescriptorPool DescriptorPool::Builder::build(const Device* device) const {
 
 DescriptorPool::DescriptorPool(const Device* device, std::vector<vk::DescriptorPoolSize> pool_sizes,
                                std::uint32_t max_sets, vk::DescriptorPoolCreateFlags pool_flags)
-    : device(device), pool_sizes(pool_sizes), max_sets(max_sets), pool_flags(pool_flags) {
+    : device(device),
+      pool_sizes(pool_sizes),
+      max_sets(max_sets),
+      pool_flags(pool_flags),
+      mutex(std::make_unique<std::mutex>()) {
     descriptor_pools.emplace_back(device->get_logical_device()->createDescriptorPoolUnique(
         vk::DescriptorPoolCreateInfo(pool_flags, max_sets, pool_sizes)));
 }
@@ -113,7 +119,7 @@ std::vector<vk::UniqueDescriptorSet> DescriptorPool::allocate_descriptor_sets_un
                 descriptor_pools.insert(descriptor_pools.end() - 1, std::move(new_pool));
             } else {
                 // remainder
-                for (auto&& v : allocate_descriptor_sets(layouts)) {
+                for (auto&& v : allocate_descriptor_sets_unique(layouts)) {
                     sets.emplace_back(std::move(v));
                 }
             }
@@ -157,6 +163,12 @@ std::vector<vk::UniqueDescriptorSet> DescriptorPool::allocate_descriptor_sets_un
 
 std::vector<vk::DescriptorSet> DescriptorPool::allocate_descriptor_sets(
     std::span<const vk::DescriptorSetLayout> descriptor_set_layouts) {
+    std::lock_guard lock(*mutex);
+    return allocate_descriptor_sets_locked(descriptor_set_layouts);
+}
+
+std::vector<vk::DescriptorSet> DescriptorPool::allocate_descriptor_sets_locked(
+    std::span<const vk::DescriptorSetLayout> descriptor_set_layouts) {
     if (descriptor_set_layouts.empty()) return {};
 
     // large-batch
@@ -178,7 +190,7 @@ std::vector<vk::DescriptorSet> DescriptorPool::allocate_descriptor_sets(
                 descriptor_pools.insert(descriptor_pools.end() - 1, std::move(new_pool));
             } else {
                 // remainder
-                sets.append_range(allocate_descriptor_sets(layouts));
+                sets.append_range(allocate_descriptor_sets_locked(layouts));
             }
         }
 
@@ -208,7 +220,7 @@ std::vector<vk::DescriptorSet> DescriptorPool::allocate_descriptor_sets(
     for (const auto& layouts :
          descriptor_set_layouts |
              std::ranges::views::chunk((descriptor_set_layouts.size() + 1) / 2)) {
-        sets.append_range(allocate_descriptor_sets(layouts));
+        sets.append_range(allocate_descriptor_sets_locked(layouts));
     }
     return sets;
 }

@@ -17,6 +17,8 @@
 */
 #pragma once
 #include <map>
+#include <memory>
+#include <mutex>
 #include <optional>
 #include <span>
 #include <unordered_map>
@@ -72,6 +74,8 @@ class DescriptorPool {
     std::uint32_t max_sets;
     vk::DescriptorPoolCreateFlags pool_flags;
 
+    std::unique_ptr<std::mutex> mutex;
+
    public:
     class Builder {
         std::vector<vk::DescriptorPoolSize> pool_sizes;
@@ -94,11 +98,20 @@ class DescriptorPool {
     DescriptorPool(DescriptorPool&&) noexcept = default;
     DescriptorPool& operator=(DescriptorPool&&) noexcept = default;
 
-    // require vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet
+    // Require vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet.
+    // Is not thread-safe.
+    // If you use allocate_descriptor_sets_unique,
+    // do not use allocate_descriptor_sets.
     std::vector<vk::UniqueDescriptorSet> allocate_descriptor_sets_unique(
         std::span<const vk::DescriptorSetLayout> descriptor_set_layouts);
 
+    // Descriptor sets lifetime will tied to this descriptor pool.
+    // Is thread-safe.
     std::vector<vk::DescriptorSet> allocate_descriptor_sets(
+        std::span<const vk::DescriptorSetLayout> descriptor_set_layouts);
+
+   private:
+    std::vector<vk::DescriptorSet> allocate_descriptor_sets_locked(
         std::span<const vk::DescriptorSetLayout> descriptor_set_layouts);
 };
 
