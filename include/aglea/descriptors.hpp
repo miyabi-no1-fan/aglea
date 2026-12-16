@@ -16,9 +16,9 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 #pragma once
-#include <cstddef>
 #include <map>
 #include <optional>
+#include <span>
 #include <unordered_map>
 #include <utility>
 #include <variant>
@@ -57,6 +57,7 @@ class DescriptorSetLayout {
     DescriptorSetLayout& operator=(DescriptorSetLayout&&) noexcept = default;
 
     vk::DescriptorSetLayout get() const noexcept { return descriptor_set_layout.get(); }
+    vk::DescriptorSetLayout operator*() const noexcept { return get(); }
 
    private:
     friend class DescriptorWriter;
@@ -70,27 +71,23 @@ class DescriptorPool {
     std::vector<vk::DescriptorPoolSize> pool_sizes;
     std::uint32_t max_sets;
     vk::DescriptorPoolCreateFlags pool_flags;
-    std::optional<std::size_t> pools_count_limit;
 
    public:
     class Builder {
         std::vector<vk::DescriptorPoolSize> pool_sizes;
         std::uint32_t max_sets = 1000;
         vk::DescriptorPoolCreateFlags pool_flags = {};
-        std::optional<std::size_t> pools_count_limit;
 
        public:
         Builder& add_pool_size(vk::DescriptorType descriptor_type, std::uint32_t count);
         Builder& set_max_sets(std::uint32_t count);
         Builder& set_pool_flags(vk::DescriptorPoolCreateFlags flags);
-        Builder& set_pools_count_limit(std::size_t count);
         DescriptorPool build(const Device* device) const;
     };
 
     DescriptorPool() = default;
     DescriptorPool(const Device* device, std::vector<vk::DescriptorPoolSize> pool_sizes,
-                   std::uint32_t max_sets, vk::DescriptorPoolCreateFlags pool_flags,
-                   std::optional<std::size_t> pools_count_limit = std::nullopt);
+                   std::uint32_t max_sets, vk::DescriptorPoolCreateFlags pool_flags);
 
     DescriptorPool(const DescriptorPool&) = delete;
     DescriptorPool& operator=(const DescriptorPool&) = delete;
@@ -99,10 +96,10 @@ class DescriptorPool {
 
     // require vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet
     std::vector<vk::UniqueDescriptorSet> allocate_descriptor_sets_unique(
-        const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts);
+        std::span<const vk::DescriptorSetLayout> descriptor_set_layouts);
 
     std::vector<vk::DescriptorSet> allocate_descriptor_sets(
-        const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts);
+        std::span<const vk::DescriptorSetLayout> descriptor_set_layouts);
 };
 
 class DescriptorWriter {
