@@ -111,7 +111,7 @@ std::vector<vk::UniqueDescriptorSet> DescriptorPool::allocate_descriptor_sets_un
                 auto new_pool = device->get_logical_device()->createDescriptorPoolUnique(
                     vk::DescriptorPoolCreateInfo(pool_flags, max_sets, pool_sizes));
 
-                for (auto&& v : device->get_logical_device()->allocateDescriptorSets(
+                for (auto&& v : device->get_logical_device()->allocateDescriptorSetsUnique(
                          vk::DescriptorSetAllocateInfo(*new_pool, layouts))) {
                     sets.emplace_back(std::move(v));
                 }
