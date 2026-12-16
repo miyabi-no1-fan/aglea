@@ -97,9 +97,11 @@ class DescriptorPool {
     DescriptorPool(DescriptorPool&&) noexcept = default;
     DescriptorPool& operator=(DescriptorPool&&) noexcept = default;
 
-    vk::UniqueDescriptorSet allocate_descriptor_set(vk::DescriptorSetLayout descriptor_set_layout);
+    // require vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet
+    std::vector<vk::UniqueDescriptorSet> allocate_descriptor_sets_unique(
+        const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts);
 
-    std::vector<vk::UniqueDescriptorSet> allocate_descriptor_sets(
+    std::vector<vk::DescriptorSet> allocate_descriptor_sets(
         const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts);
 };
 
@@ -113,8 +115,10 @@ class DescriptorWriter {
     DescriptorWriter& write_buffer(std::uint32_t binding, vk::DescriptorBufferInfo buffer_info,
                                    std::optional<vk::BufferView> buffer_view = {});
     DescriptorWriter& write_image(std::uint32_t binding, vk::DescriptorImageInfo image_info);
-    void overwrite(const Device& device, const vk::UniqueDescriptorSet& set,
-                   const DescriptorSetLayout& set_layout) const;
+    // this take set_layout just for the binding
+    // updateDescriptorSets does not depends on descriptor set layout
+    void overwrite(const Device& device, const DescriptorSetLayout& set_layout,
+                   vk::DescriptorSet set) const;
 };
 
 };  // namespace aglea

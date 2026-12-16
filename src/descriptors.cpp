@@ -97,12 +97,7 @@ DescriptorPool::DescriptorPool(const Device* device, std::vector<vk::DescriptorP
       pool_flags(pool_flags),
       pools_count_limit(pools_count_limit) {}
 
-vk::UniqueDescriptorSet DescriptorPool::allocate_descriptor_set(
-    vk::DescriptorSetLayout descriptor_set_layout) {
-    return std::move(allocate_descriptor_sets({ descriptor_set_layout }).at(0));
-}
-
-std::vector<vk::UniqueDescriptorSet> DescriptorPool::allocate_descriptor_sets(
+std::vector<vk::UniqueDescriptorSet> DescriptorPool::allocate_descriptor_sets_unique(
     const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts) {
     if (descriptor_set_layouts.empty()) return {};
 
@@ -152,6 +147,28 @@ std::vector<vk::UniqueDescriptorSet> DescriptorPool::allocate_descriptor_sets(
     return sets;
 }
 
+std::vector<vk::DescriptorSet> DescriptorPool::allocate_descriptor_sets(
+    const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts) {
+    try {
+        return device->get_logical_device()->allocateDescriptorSets(
+            vk::DescriptorSetAllocateInfo(*descriptor_pools.back(), descriptor_set_layouts));
+    } catch (const vk::OutOfPoolMemoryError&) {
+    } catch (const vk::FragmentedPoolError&) {
+    }
+
+    auto new_pool =
+        device->get_logical_device()->createDescriptorPoolUnique(vk::DescriptorPoolCreateInfo(
+            pool_flags | vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet, max_sets,
+            pool_sizes));
+
+    auto sets = device->get_logical_device()->allocateDescriptorSets(
+        vk::DescriptorSetAllocateInfo(*new_pool, descriptor_set_layouts));
+
+    descriptor_pools.emplace_back(std::move(new_pool));
+
+    return sets;
+}
+
 // *************** Descriptor Writer *********************
 
 DescriptorWriter& DescriptorWriter::write_buffer(std::uint32_t binding,
@@ -173,18 +190,18 @@ DescriptorWriter& DescriptorWriter::write_image(std::uint32_t binding,
     return *this;
 }
 
-void DescriptorWriter::overwrite(const Device& device, const vk::UniqueDescriptorSet& set,
-                                 const DescriptorSetLayout& set_layout) const {
+void DescriptorWriter::overwrite(const Device& device, const DescriptorSetLayout& set_layout,
+                                 vk::DescriptorSet set) const {
     std::vector<vk::WriteDescriptorSet> writes;
     for (auto&& [binding, descriptor_info] : write_infos) {
         if (auto* bufferInfo = std::get_if<0>(&descriptor_info)) {
             const vk::BufferView* buffer_view =
                 (bufferInfo->second) ? (&*bufferInfo->second) : nullptr;
-            writes.push_back(vk::WriteDescriptorSet(*set, binding, {}, 1,
+            writes.push_back(vk::WriteDescriptorSet(set, binding, {}, 1,
                                                     set_layout.bindings.at(binding).descriptorType,
                                                     nullptr, &bufferInfo->first, buffer_view));
         } else if (auto* imageInfo = std::get_if<1>(&descriptor_info)) {
-            writes.push_back(vk::WriteDescriptorSet(*set, binding, {}, 1,
+            writes.push_back(vk::WriteDescriptorSet(set, binding, {}, 1,
                                                     set_layout.bindings.at(binding).descriptorType,
                                                     imageInfo, nullptr, nullptr));
         }

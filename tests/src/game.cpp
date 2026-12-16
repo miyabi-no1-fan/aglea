@@ -89,7 +89,7 @@ void Game::play() {
     for (std::size_t i = 0; i < SwapChain::MAX_FRAMES_IN_FLIGHT; i++) {
         DescriptorWriter()
             .write_buffer(0, global_uniform_buffer[i].descriptor_info())
-            .overwrite(device, global_descriptor_set[i], global_descriptor_set_layout);
+            .overwrite(device, global_descriptor_set_layout, global_descriptor_set[i]);
     }
 
     RenderSystem render_system(
@@ -122,8 +122,8 @@ void Game::play() {
             renderer.begin_frame();
 
             FrameInfo frame{
-                { *global_descriptor_set[renderer.current_frame_index()],
-                  *test_texture.get_descriptor_set(renderer.current_frame_index()) },
+                { global_descriptor_set[renderer.current_frame_index()],
+                  test_texture.get_descriptor_set(renderer.current_frame_index()) },
                 renderer.current_command_buffer(),
                 objects,
                 renderer.current_frame_index(),

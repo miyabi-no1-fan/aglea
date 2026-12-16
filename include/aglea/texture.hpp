@@ -33,7 +33,7 @@ namespace aglea {
 
 class Texture {
     DescriptorSetLayout descriptor_set_layout;
-    std::array<vk::UniqueDescriptorSet, SwapChain::MAX_FRAMES_IN_FLIGHT> descriptor_set;
+    std::array<vk::DescriptorSet, SwapChain::MAX_FRAMES_IN_FLIGHT> descriptor_set;
     std::array<DescriptorWriter, SwapChain::MAX_FRAMES_IN_FLIGHT> descriptor_writer;
     std::array<std::map<std::uint32_t, Image>, SwapChain::MAX_FRAMES_IN_FLIGHT> images;
     vk::UniqueSampler sampler;
@@ -50,7 +50,7 @@ class Texture {
     Texture& operator=(Texture&&) noexcept = default;
 
     const Image& get_image(std::uint32_t frame_index, std::uint32_t binding) const;
-    const vk::UniqueDescriptorSet& get_descriptor_set(std::uint32_t frame_index) const;
+    const vk::DescriptorSet& get_descriptor_set(std::uint32_t frame_index) const;
     vk::DescriptorSetLayout get_descriptor_set_layout() const noexcept {
         return descriptor_set_layout.get();
     }

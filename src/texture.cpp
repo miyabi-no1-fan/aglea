@@ -80,14 +80,14 @@ void Texture::create_image(const Device& device, const std::uint32_t frame_index
             .write_image(binding, image.descriptor_info(info.image_layout));
     }
     descriptor_writer.at(frame_index)
-        .overwrite(device, descriptor_set.at(frame_index), descriptor_set_layout);
+        .overwrite(device, descriptor_set_layout, descriptor_set.at(frame_index));
 }
 
 const Image& Texture::get_image(std::uint32_t frame_index, std::uint32_t binding) const {
     return images.at(frame_index).at(binding);
 }
 
-const vk::UniqueDescriptorSet& Texture::get_descriptor_set(std::uint32_t frame_index) const {
+const vk::DescriptorSet& Texture::get_descriptor_set(std::uint32_t frame_index) const {
     return descriptor_set.at(frame_index);
 }
 
