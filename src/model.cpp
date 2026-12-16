@@ -56,16 +56,17 @@ struct hash<aglea::Model::Vertex> {
 
 namespace aglea {
 
-Model::Model(const Device& device, std::span<Vertex> vertices) {
+Model::Model(const Device& device, std::span<const Vertex> vertices) {
     create_vertex_buffers(device, vertices);
 }
 
-Model::Model(const Device& device, std::span<Vertex> vertices, std::span<std::uint32_t> indices) {
+Model::Model(const Device& device, std::span<const Vertex> vertices,
+             std::span<const std::uint32_t> indices) {
     create_vertex_buffers(device, vertices);
     create_index_buffers(device, indices);
 }
 
-void Model::create_vertex_buffers(const Device& device, std::span<Vertex> vertices) {
+void Model::create_vertex_buffers(const Device& device, std::span<const Vertex> vertices) {
     assert(vertices.size() >= 3 && "Vertex count must be at least 3");
 
     vertex_buffer = Buffer::staging_buffer(
@@ -75,7 +76,7 @@ void Model::create_vertex_buffers(const Device& device, std::span<Vertex> vertic
         });
 }
 
-void Model::create_index_buffers(const Device& device, std::span<std::uint32_t> indices) {
+void Model::create_index_buffers(const Device& device, std::span<const std::uint32_t> indices) {
     if (indices.empty()) {
         index_buffer = std::nullopt;
         return;

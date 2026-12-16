@@ -48,8 +48,9 @@ class Model {
     };
 
     Model() = default;
-    Model(const Device& device, std::span<Vertex> vertices);
-    Model(const Device& device, std::span<Vertex> vertices, std::span<std::uint32_t> indices);
+    Model(const Device& device, std::span<const Vertex> vertices);
+    Model(const Device& device, std::span<const Vertex> vertices,
+          std::span<const std::uint32_t> indices);
 
     Model(const Model&) = delete;
     Model& operator=(const Model&) = delete;
@@ -67,8 +68,8 @@ class Model {
     void draw(const vk::UniqueCommandBuffer& cmd) const;
 
    private:
-    void create_vertex_buffers(const Device& device, std::span<Vertex> vertices);
-    void create_index_buffers(const Device& device, std::span<std::uint32_t> indices);
+    void create_vertex_buffers(const Device& device, std::span<const Vertex> vertices);
+    void create_index_buffers(const Device& device, std::span<const std::uint32_t> indices);
 };
 
 }  // namespace aglea
