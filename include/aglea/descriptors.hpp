@@ -17,8 +17,6 @@
 */
 #pragma once
 #include <map>
-#include <memory>
-#include <mutex>
 #include <optional>
 #include <span>
 #include <unordered_map>
@@ -67,14 +65,7 @@ class DescriptorSetLayout {
 
 class DescriptorPool {
     const Device* device = nullptr;  // static lifetime
-
-    std::vector<vk::UniqueDescriptorPool> descriptor_pools;
-
-    std::vector<vk::DescriptorPoolSize> pool_sizes;
-    std::uint32_t max_sets;
-    vk::DescriptorPoolCreateFlags pool_flags;
-
-    std::unique_ptr<std::mutex> mutex;
+    vk::UniqueDescriptorPool pool;
 
    public:
     class Builder {
@@ -90,7 +81,7 @@ class DescriptorPool {
     };
 
     DescriptorPool() = default;
-    DescriptorPool(const Device* device, std::vector<vk::DescriptorPoolSize> pool_sizes,
+    DescriptorPool(const Device* device, std::span<const vk::DescriptorPoolSize> pool_sizes,
                    std::uint32_t max_sets, vk::DescriptorPoolCreateFlags pool_flags);
 
     DescriptorPool(const DescriptorPool&) = delete;
@@ -98,21 +89,19 @@ class DescriptorPool {
     DescriptorPool(DescriptorPool&&) noexcept = default;
     DescriptorPool& operator=(DescriptorPool&&) noexcept = default;
 
-    // Require vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet.
-    // Is not thread-safe.
-    // If you use allocate_descriptor_sets_unique,
-    // do not use allocate_descriptor_sets.
-    std::vector<vk::UniqueDescriptorSet> allocate_descriptor_sets_unique(
-        std::span<const vk::DescriptorSetLayout> descriptor_set_layouts);
+    // * Require vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet
+    std::vector<vk::UniqueDescriptorSet> allocate_unique_descriptor_sets(
+        std::span<const vk::DescriptorSetLayout> layouts);
 
-    // Descriptor sets lifetime will tied to this descriptor pool.
-    // Is thread-safe.
     std::vector<vk::DescriptorSet> allocate_descriptor_sets(
-        std::span<const vk::DescriptorSetLayout> descriptor_set_layouts);
+        std::span<const vk::DescriptorSetLayout> layouts);
 
-   private:
-    std::vector<vk::DescriptorSet> allocate_descriptor_sets_locked(
-        std::span<const vk::DescriptorSetLayout> descriptor_set_layouts);
+    // * Require vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet.
+    // * Don't pass your vk::UniqueDescriptorSet to this function.
+    void free_descriptor_sets(std::span<const vk::DescriptorSet> sets);
+
+    // * Make sure you have destroyed all your vk::UniqueDescriptorSet before calling this function
+    void reset_descriptor_pool();
 };
 
 class DescriptorWriter {
