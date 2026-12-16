@@ -41,7 +41,7 @@ class Device {
 
     vk::ApplicationInfo app_info =
         vk::ApplicationInfo(nullptr, vk::makeApiVersion(0, 0, 0, 0), "aglea",
-                            vk::makeApiVersion(0, 0, 0, 0), vk::ApiVersion11);
+                            vk::makeApiVersion(0, 0, 0, 0), vk::ApiVersion10);
     vk::UniqueInstance instance;
     vk::UniquePhysicalDevice physical_device;
     vk::PhysicalDeviceProperties properties;
