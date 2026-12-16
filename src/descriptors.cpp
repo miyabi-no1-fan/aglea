@@ -116,9 +116,7 @@ std::vector<vk::UniqueDescriptorSet> DescriptorPool::allocate_descriptor_sets_un
         if (!pools_count_limit.has_value() || descriptor_pools.size() < pools_count_limit.value()) {
             try {
                 auto new_pool = device->get_logical_device()->createDescriptorPoolUnique(
-                    vk::DescriptorPoolCreateInfo(
-                        pool_flags | vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet, max_sets,
-                        pool_sizes));
+                    vk::DescriptorPoolCreateInfo(pool_flags, max_sets, pool_sizes));
                 info.descriptorPool = *new_pool;
                 auto sets = device->get_logical_device()->allocateDescriptorSetsUnique(info);
                 descriptor_pools.emplace_back(std::move(new_pool));
@@ -150,16 +148,15 @@ std::vector<vk::UniqueDescriptorSet> DescriptorPool::allocate_descriptor_sets_un
 std::vector<vk::DescriptorSet> DescriptorPool::allocate_descriptor_sets(
     const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts) {
     try {
-        return device->get_logical_device()->allocateDescriptorSets(
-            vk::DescriptorSetAllocateInfo(*descriptor_pools.back(), descriptor_set_layouts));
+        if (!descriptor_pools.empty())
+            return device->get_logical_device()->allocateDescriptorSets(
+                vk::DescriptorSetAllocateInfo(*descriptor_pools.back(), descriptor_set_layouts));
     } catch (const vk::OutOfPoolMemoryError&) {
     } catch (const vk::FragmentedPoolError&) {
     }
 
-    auto new_pool =
-        device->get_logical_device()->createDescriptorPoolUnique(vk::DescriptorPoolCreateInfo(
-            pool_flags | vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet, max_sets,
-            pool_sizes));
+    auto new_pool = device->get_logical_device()->createDescriptorPoolUnique(
+        vk::DescriptorPoolCreateInfo(pool_flags, max_sets, pool_sizes));
 
     auto sets = device->get_logical_device()->allocateDescriptorSets(
         vk::DescriptorSetAllocateInfo(*new_pool, descriptor_set_layouts));
