@@ -56,7 +56,6 @@ class RenderSystem {
     void render(const vk::UniqueCommandBuffer& cmd,
                 const std::vector<vk::DescriptorSet>& descriptor_sets,
                 std::ranges::range auto&& objects) {
-        if (objects.empty()) return;
         pipeline.bind(cmd);
         cmd->bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline_layout, 0,
                                 descriptor_sets, {});
