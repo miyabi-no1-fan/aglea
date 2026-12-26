@@ -53,9 +53,29 @@ class RenderSystem {
     RenderSystem(RenderSystem&&) noexcept = default;
     RenderSystem& operator=(RenderSystem&&) noexcept = default;
 
-    void render(const vk::UniqueCommandBuffer& cmd,
+    auto render(const vk::UniqueCommandBuffer& command_buffer,
                 const std::vector<vk::DescriptorSet>& descriptor_sets,
                 std::ranges::range auto&& objects) {
+        return render_impl(command_buffer, descriptor_sets, objects);
+    }
+    template <class T>
+    auto render(const vk::UniqueCommandBuffer& command_buffer,
+                const std::vector<vk::DescriptorSet>& descriptor_sets,
+                std::initializer_list<T> objects) {
+        return render_impl(command_buffer, descriptor_sets, objects);
+    }
+
+   private:
+    void create_pipeline_layout(const Device& device,
+                                const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts);
+    void create_pipeline(
+        const Device& device, const vk::UniqueRenderPass& render_pass,
+        std::span<const char> vertex_shader_code, std::span<const char> fragment_shader_code,
+        GraphicsPipelineConfigInfo pipeline_config = GraphicsPipeline::default_config());
+
+    void render_impl(const vk::UniqueCommandBuffer& cmd,
+                     const std::vector<vk::DescriptorSet>& descriptor_sets,
+                     std::ranges::range auto&& objects) {
         pipeline.bind(cmd);
         cmd->bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline_layout, 0,
                                 descriptor_sets, {});
@@ -76,21 +96,6 @@ class RenderSystem {
             obj.draw(cmd);
         }
     }
-
-    template <class T>
-    auto render(const vk::UniqueCommandBuffer& cmd,
-                const std::vector<vk::DescriptorSet>& descriptor_sets,
-                std::initializer_list<T> objects) {
-        return render<const std::initializer_list<T>&>(cmd, descriptor_sets, objects);
-    }
-
-   private:
-    void create_pipeline_layout(const Device& device,
-                                const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts);
-    void create_pipeline(
-        const Device& device, const vk::UniqueRenderPass& render_pass,
-        std::span<const char> vertex_shader_code, std::span<const char> fragment_shader_code,
-        GraphicsPipelineConfigInfo pipeline_config = GraphicsPipeline::default_config());
 };
 
 }  // namespace aglea
