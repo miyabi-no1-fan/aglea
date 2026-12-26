@@ -121,24 +121,20 @@ void Game::play() {
         {  // render
             renderer.begin_frame();
 
-            FrameInfo frame{
-                { global_descriptor_set[renderer.current_frame_index()],
-                  test_texture.get_descriptor_set(renderer.current_frame_index()) },
-                renderer.current_command_buffer(),
-                objects,
-                renderer.current_frame_index(),
-            };
+            const auto& cmd = renderer.current_command_buffer();
+            const auto fi = renderer.current_frame_index();
 
             {
                 auto* ubo = static_cast<GlobalUniformBuffer*>(
-                    global_uniform_buffer[frame.index].get_mapped_memory());
+                    global_uniform_buffer[fi].get_mapped_memory());
                 ubo->set_light_ambient_color({ 1.0f, 1.0f, 1.0f, 1.0f });
                 ubo->set_projection_view(camera.get_projection() * camera.get_view());
             }
 
             renderer.begin_render_pass();
             renderer.letterbox(GAME_ASPECT_RATIO);
-            render_system.render(frame);
+            render_system.render(
+                cmd, { global_descriptor_set[fi], test_texture.get_descriptor_set(fi) }, objects);
             renderer.end_render_pass();
             renderer.end_frame();
         }
@@ -154,21 +150,21 @@ void Game::load_objects() {
         obj.translation = { 0, 0, 1 };
         auto extent = test_texture.get_image(0, 0).get_extent();
         obj.scalar = { static_cast<float>(extent.width) / static_cast<float>(extent.height), 1, 0 };
-        objects.emplace(obj.get_id(), std::move(obj));
+        objects.insert(std::move(obj));
     }
     {
         auto obj = Object::create_object();
         obj.model = smooth_vase_model;
         obj.translation = { 0, 0, 3 };
         obj.scalar *= 5;
-        objects.emplace(obj.get_id(), std::move(obj));
+        objects.insert(std::move(obj));
     }
     {
         auto obj = Object::create_object();
         obj.model = floor_model;
         obj.translation = { 0, 3, 0 };
         obj.scalar *= 10;
-        objects.emplace(obj.get_id(), std::move(obj));
+        objects.insert(std::move(obj));
     }
 }
 

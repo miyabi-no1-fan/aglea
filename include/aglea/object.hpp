@@ -18,7 +18,6 @@
 #pragma once
 #include <cstdint>
 #include <memory>
-#include <unordered_map>
 #include <vulkan/vulkan.hpp>
 
 #include "matrix.hpp"
@@ -28,12 +27,13 @@ namespace aglea {
 
 struct Object {
     using Id = std::uint64_t;
-    using Map = std::unordered_map<Id, Object>;
 
     Object(const Object&) = delete;
     Object& operator=(const Object&) = delete;
     Object(Object&&) noexcept = default;
     Object& operator=(Object&&) noexcept = default;
+
+    constexpr auto operator<=>(const Object& o) const noexcept { return get_id() <=> o.get_id(); }
 
     static Object create_object();
 
@@ -45,7 +45,10 @@ struct Object {
     mat4 model_matrix() const;
     mat4 normal_matrix() const;
 
-    Id get_id() const { return id; }
+    void bind(const vk::UniqueCommandBuffer& cmd) const { model->bind(cmd); }
+    void draw(const vk::UniqueCommandBuffer& cmd) const { model->draw(cmd); }
+
+    Id get_id() const noexcept { return id; }
 
    private:
     Object() = default;

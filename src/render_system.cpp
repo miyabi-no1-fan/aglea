@@ -23,17 +23,9 @@
 #include <vulkan/vulkan.hpp>
 
 #include "device.hpp"
-#include "matrix.hpp"
 #include "pipeline.hpp"
 
 namespace aglea {
-
-struct PushConstant {
-    mat4 model_matrix;
-    mat4 normal_matrix;
-};
-static_assert(sizeof(PushConstant) <= 128,
-              "The Vulkan spec only guaranteed 128 bytes of push constant");
 
 RenderSystem::RenderSystem(const Device& device,
                            const std::vector<vk::DescriptorSetLayout>& descriptor_set_layouts,
@@ -43,25 +35,6 @@ RenderSystem::RenderSystem(const Device& device,
                            GraphicsPipelineConfigInfo pipeline_config) {
     create_pipeline_layout(device, descriptor_set_layouts);
     create_pipeline(device, render_pass, vertex_shader_code, fragment_shader_code, pipeline_config);
-}
-
-void RenderSystem::render(const FrameInfo& frame) {
-    const auto& cmd = frame.command_buffer;
-    if (frame.objects.empty()) return;
-    pipeline.bind(cmd);
-    cmd->bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline_layout, 0,
-                            frame.descriptor_sets, {});
-    for (auto&& [id, obj] : frame.objects) {
-        PushConstant push_constant{
-            .model_matrix = obj.model_matrix(),
-            .normal_matrix = obj.normal_matrix(),
-        };
-        cmd->pushConstants(*pipeline_layout, vk::ShaderStageFlagBits::eAllGraphics, 0,
-                           sizeof(push_constant), &push_constant);
-
-        obj.model->bind(cmd);
-        obj.model->draw(cmd);
-    }
 }
 
 void RenderSystem::create_pipeline_layout(

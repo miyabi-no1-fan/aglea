@@ -19,6 +19,7 @@
 #include <aglea.hpp>
 #include <cstddef>
 #include <memory>
+#include <set>
 
 static constexpr float GAME_ASPECT_RATIO = 16.0f / 9.0f;  // w / h
 static constexpr std::size_t DEFAULT_WIDTH = 1280;
@@ -35,7 +36,7 @@ class Game {
     std::shared_ptr<aglea::Model> smooth_vase_model;
     std::shared_ptr<aglea::Model> floor_model;
     aglea::Texture test_texture;
-    aglea::Object::Map objects;
+    std::set<aglea::Object> objects;
 
    public:
     Game();

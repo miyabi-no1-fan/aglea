@@ -16,12 +16,15 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 #pragma once
+#include <initializer_list>
+#include <ranges>
 #include <span>
+#include <type_traits>
 #include <vector>
 #include <vulkan/vulkan.hpp>
 
 #include "device.hpp"
-#include "frame_info.hpp"
+#include "matrix.hpp"
 #include "pipeline.hpp"
 
 namespace aglea {
@@ -29,6 +32,13 @@ namespace aglea {
 class RenderSystem {
     GraphicsPipeline pipeline;
     vk::UniquePipelineLayout pipeline_layout;
+
+    struct PushConstant {
+        mat4 model_matrix;
+        mat4 normal_matrix;
+    };
+    static_assert(sizeof(PushConstant) <= 128,
+                  "The Vulkan spec only guaranteed 128 bytes of push constant");
 
    public:
     RenderSystem() = default;
@@ -43,7 +53,37 @@ class RenderSystem {
     RenderSystem(RenderSystem&&) noexcept = default;
     RenderSystem& operator=(RenderSystem&&) noexcept = default;
 
-    void render(const FrameInfo& frame_info);
+    void render(const vk::UniqueCommandBuffer& cmd,
+                const std::vector<vk::DescriptorSet>& descriptor_sets,
+                std::ranges::range auto&& objects) {
+        if (objects.empty()) return;
+        pipeline.bind(cmd);
+        cmd->bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline_layout, 0,
+                                descriptor_sets, {});
+        for (const auto& v : objects) {
+            const auto& obj = [&]() -> const auto& {
+                if constexpr (std::is_pointer_v<std::remove_cvref_t<decltype(v)>>) return *v;
+                else return v;
+            }();
+
+            PushConstant push_constant{
+                .model_matrix = obj.model_matrix(),
+                .normal_matrix = obj.normal_matrix(),
+            };
+            cmd->pushConstants(*pipeline_layout, vk::ShaderStageFlagBits::eAllGraphics, 0,
+                               sizeof(push_constant), &push_constant);
+
+            obj.bind(cmd);
+            obj.draw(cmd);
+        }
+    }
+
+    template <class T>
+    auto render(const vk::UniqueCommandBuffer& cmd,
+                const std::vector<vk::DescriptorSet>& descriptor_sets,
+                std::initializer_list<T> objects) {
+        return render<const std::initializer_list<T>&>(cmd, descriptor_sets, objects);
+    }
 
    private:
     void create_pipeline_layout(const Device& device,

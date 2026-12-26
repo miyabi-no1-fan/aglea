@@ -2,7 +2,6 @@
 #include <aglea/buffer.hpp>
 #include <aglea/descriptors.hpp>
 #include <aglea/device.hpp>
-#include <aglea/frame_info.hpp>
 #include <aglea/image.hpp>
 #include <aglea/matrix.hpp>
 #include <aglea/model.hpp>
